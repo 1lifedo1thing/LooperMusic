@@ -80,6 +80,11 @@ extension SheetBlur on AppSettings {
     AppDefaults.musicBarBlurIntensity,
   ).clamp(0.0, 32.0);
 
+  double get navbarBlurSigma => _validBlur(
+    navbarBlurIntensity,
+    AppDefaults.navbarBlurIntensity,
+  ).clamp(0.0, 32.0);
+
   double get sheetBlurSigma => _validBlur(
     sheetBlurIntensity,
     AppDefaults.sheetBlurIntensity,
@@ -313,6 +318,7 @@ class Settings extends _$Settings {
         ..statusBarBlurIntensity = AppDefaults.statusBarBlurIntensity
         ..headerBlurIntensity = AppDefaults.headerBlurIntensity
         ..musicBarBlurIntensity = AppDefaults.musicBarBlurIntensity
+        ..navbarBlurIntensity = AppDefaults.navbarBlurIntensity
         ..sheetBlurIntensity = AppDefaults.sheetBlurIntensity
         ..playerBlurIntensity = AppDefaults.playerBlurIntensity
         ..lyricsBlurIntensity = AppDefaults.lyricsBlurIntensity
@@ -534,6 +540,7 @@ class Settings extends _$Settings {
       ..statusBarBlurIntensity = s.statusBarBlurIntensity
       ..headerBlurIntensity = s.headerBlurIntensity
       ..musicBarBlurIntensity = s.musicBarBlurIntensity
+      ..navbarBlurIntensity = s.navbarBlurIntensity
       ..sheetBlurIntensity = s.sheetBlurIntensity
       ..playerBlurIntensity = s.playerBlurIntensity
       ..lyricsBlurIntensity = s.lyricsBlurIntensity
@@ -1050,6 +1057,9 @@ class Settings extends _$Settings {
 
   Future<void> updateMusicBarBlurIntensity(double value) =>
       _update((s) => s..musicBarBlurIntensity = value);
+
+  Future<void> updateNavbarBlurIntensity(double value) =>
+      _update((s) => s..navbarBlurIntensity = value);
 
   Future<void> updateSheetBlurIntensity(double value) =>
       _update((s) => s..sheetBlurIntensity = value);

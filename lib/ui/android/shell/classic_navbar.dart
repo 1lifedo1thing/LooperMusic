@@ -36,6 +36,7 @@ class ClassicNavbar extends ConsumerWidget {
     final accentColor = settings.accent;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final useBlur = settings.enableDynamicTheming;
+    final blurAmount = settings.navbarBlurSigma;
     final l10n = AppLocalizations.of(context)!;
 
     // Landscape phones are short - the portrait-tuned 72dp bar plus its
@@ -141,6 +142,7 @@ class ClassicNavbar extends ConsumerWidget {
                   isSelected: true,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   onTap: tap(0),
                   borderRadius: leftEnd,
                   child: home,
@@ -154,6 +156,7 @@ class ClassicNavbar extends ConsumerWidget {
                   showShadow: false,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   borderRadius: rightEnd,
                   child: Row(children: [half(1, songs), half(2, library)]),
                 ),
@@ -166,6 +169,7 @@ class ClassicNavbar extends ConsumerWidget {
                   isSelected: false,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   onTap: tap(0),
                   borderRadius: leftEnd,
                   child: home,
@@ -177,6 +181,7 @@ class ClassicNavbar extends ConsumerWidget {
                   isSelected: true,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   onTap: tap(1),
                   borderRadius: BorderRadius.circular(12),
                   child: songs,
@@ -188,6 +193,7 @@ class ClassicNavbar extends ConsumerWidget {
                   isSelected: false,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   onTap: tap(2),
                   borderRadius: rightEnd,
                   child: library,
@@ -203,6 +209,7 @@ class ClassicNavbar extends ConsumerWidget {
                   showShadow: false,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   borderRadius: leftEnd,
                   child: Row(children: [half(0, home), half(1, songs)]),
                 ),
@@ -213,6 +220,7 @@ class ClassicNavbar extends ConsumerWidget {
                   isSelected: true,
                   useBlur: useBlur,
                   keepSurfaceOnDisableBlur: true,
+                  blurAmount: blurAmount,
                   onTap: tap(2),
                   borderRadius: rightEnd,
                   child: library,

@@ -2094,6 +2094,8 @@
   "blurIntensityHeadersDesc": "Intensity of the blur behind scrolled page headers",
   "blurIntensityMusicBar": "Music Bar Blur",
   "blurIntensityMusicBarDesc": "Intensity of the frosted blur on the mini music bar",
+  "blurIntensityNavbar": "Navbar Blur",
+  "blurIntensityNavbarDesc": "Intensity of the frosted blur on the navigation bar",
   "blurIntensitySheets": "Sheets & Menus Blur",
   "blurIntensitySheetsDesc": "Intensity of the blur behind bottom sheets and menus",
   "blurIntensityPlayer": "Player Background Blur",

@@ -101,6 +101,25 @@ class MusicBarBlurIntensitySlider extends ConsumerWidget {
   }
 }
 
+class NavbarBlurIntensitySlider extends ConsumerWidget {
+  const NavbarBlurIntensitySlider({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    return _BlurIntensitySlider(
+      icon: LucideIcons.panelBottomOpen,
+      title: l10n.blurIntensityNavbar,
+      subtitle: l10n.blurIntensityNavbarDesc,
+      valueOf: (s) => s.navbarBlurSigma,
+      min: 1.0,
+      max: 32.0,
+      divisions: 31,
+      onChanged: (n, v) => n.updateNavbarBlurIntensity(v),
+    );
+  }
+}
+
 class SheetBlurIntensitySlider extends ConsumerWidget {
   const SheetBlurIntensitySlider({super.key});
 

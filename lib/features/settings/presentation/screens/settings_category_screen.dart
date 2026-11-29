@@ -118,6 +118,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
             StatusBarBlurIntensitySlider(),
             HeaderBlurIntensitySlider(),
             MusicBarBlurIntensitySlider(),
+            NavbarBlurIntensitySlider(),
             SheetBlurIntensitySlider(),
             PlayerBlurIntensitySlider(),
             LyricsBlurIntensitySlider(),

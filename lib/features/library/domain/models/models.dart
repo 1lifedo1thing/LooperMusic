@@ -393,6 +393,7 @@ class AppSettings {
   double statusBarBlurIntensity = AppDefaults.statusBarBlurIntensity;
   double headerBlurIntensity = AppDefaults.headerBlurIntensity;
   double musicBarBlurIntensity = AppDefaults.musicBarBlurIntensity;
+  double navbarBlurIntensity = AppDefaults.navbarBlurIntensity;
   double sheetBlurIntensity = AppDefaults.sheetBlurIntensity;
   double playerBlurIntensity = AppDefaults.playerBlurIntensity;
   double lyricsBlurIntensity = AppDefaults.lyricsBlurIntensity;
