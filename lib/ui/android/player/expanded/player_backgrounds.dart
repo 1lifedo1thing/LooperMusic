@@ -8,6 +8,7 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/ui/widgets/player/player_gradient/animated_player_gradient.dart';
@@ -153,7 +154,14 @@ class ForegroundAlbumArt extends ConsumerWidget {
           left: -24,
           right: -24,
           child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            imageFilter: ImageFilter.blur(
+              sigmaX: ref.watch(
+                settingsProvider.select((s) => s.playerBlurSigma),
+              ),
+              sigmaY: ref.watch(
+                settingsProvider.select((s) => s.playerBlurSigma),
+              ),
+            ),
             child: Opacity(
               opacity: glowOpacity,
               child: mediaSource != null

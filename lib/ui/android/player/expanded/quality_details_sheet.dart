@@ -12,14 +12,18 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:mpv_audio_kit/mpv_audio_kit.dart';
+import 'package:mpv_audio_kit/mpv_audio_kit.dart' hide SourceResolver;
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
+import 'package:looper_player/features/sources/data/source_registry.dart';
+import 'package:looper_player/features/sources/data/source_resolver.dart';
 import 'package:looper_player/features/playback/data/audio_analyzer.dart';
 import 'package:looper_player/features/playback/data/device_audio_info.dart';
+import 'package:looper_player/features/playback/data/quality_check_service.dart';
+import 'package:metadata_god/metadata_god.dart' show QualityReport;
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/core/services/audio/bit_perfect_manager.dart';
 import 'package:looper_player/core/services/audio/audio_service.dart';
@@ -318,6 +322,20 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet>
   late int? _fileSize = widget.fileSize;
   Timer? _recheckTimer;
   bool _hasBlockerBackup = false;
+  QualityReport? _qualityReport;
+  bool _checkingQuality = false;
+
+  Future<void> _runQualityCheck() async {
+    final file = _playingFile(widget.song);
+    if (file == null || _checkingQuality) return;
+    setState(() => _checkingQuality = true);
+    final report = await QualityCheckService.check(file, full: true);
+    if (!mounted) return;
+    setState(() {
+      _qualityReport = report;
+      _checkingQuality = false;
+    });
+  }
 
   void _refreshDevice() {
     DeviceAudioInfo.fetch().then((info) {
@@ -372,6 +390,11 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet>
       }, onError: (_) {});
     }
     final file = _playingFile(widget.song);
+    if (file != null && QualityCheckService.isCheckableFlac(file)) {
+      QualityCheckService.loadCached(file).then((report) {
+        if (mounted && report != null) setState(() => _qualityReport = report);
+      });
+    }
     if (_fileSize == null && file != null && !file.startsWith('content://')) {
       File(file).length().then((size) {
         if (mounted) setState(() => _fileSize = size);
@@ -604,6 +627,18 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet>
                 icon: LucideIcons.fileAudio,
                 title: l10n.qualitySectionFormat,
                 rows: [
+                  if (song.isRemote)
+                    (
+                      l10n.qualityStageSource,
+                      SourceRegistry.instance
+                              .configFor(
+                                SourceResolver.instance
+                                        .activeConfigIdFor(song.path) ??
+                                    '',
+                              )
+                              ?.label ??
+                          'YouTube Music',
+                    ),
                   (l10n.codec, info.codec ?? l10n.qualityAudio),
                   if (analysis != null)
                     (l10n.container, analysis.container.toUpperCase()),
@@ -615,9 +650,36 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet>
                   if (info.channels > 0)
                     (l10n.channels, _channelLabel(l10n, info.channels)),
                   if (shownSize != null) (l10n.fileSize, _bytes(shownSize)),
+                  if (_checkingQuality)
+                    (l10n.qualityCheckLabel, l10n.qualityCheckRunning)
+                  else if (_qualityReport != null)
+                    (
+                      l10n.qualityCheckLabel,
+                      QualityCheckService.describe(_qualityReport!, l10n),
+                    ),
                 ],
               ),
             ),
+            if (!_checkingQuality &&
+                _playingFile(song) != null &&
+                QualityCheckService.isCheckableFlac(_playingFile(song)!))
+              _stagger(
+                block++,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: OutlinedButton.icon(
+                    onPressed: _runQualityCheck,
+                    icon: const Icon(LucideIcons.shieldCheck, size: 16),
+                    label: Text(l10n.checkQuality),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             _stagger(
               block++,
               _Section(

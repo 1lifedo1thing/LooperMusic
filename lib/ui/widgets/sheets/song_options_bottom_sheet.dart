@@ -29,6 +29,7 @@ import 'package:looper_player/features/playlists/data/services/playlist_service.
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
+import 'package:looper_player/ui/android/player/expanded/player_style_picker.dart';
 
 // Extracted modular components
 import 'package:looper_player/ui/widgets/common/menu_option_tile.dart';
@@ -48,6 +49,7 @@ void showSongOptionsBottomSheet({
   bool showEqualizerAndTechnicalInfoOptions = true,
   // The Now Playing menu (Figma player sheet) applied app-wide to three-dot clicks.
   bool styled = true,
+  bool showPlayerStyleOption = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -63,6 +65,7 @@ void showSongOptionsBottomSheet({
           showRenameOption: showRenameOption,
           showEqualizerAndTechnicalInfoOptions:
               showEqualizerAndTechnicalInfoOptions,
+          showPlayerStyleOption: showPlayerStyleOption,
           parentContext: context,
         ),
   );
@@ -74,6 +77,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
   final bool showDeleteOption;
   final bool showRenameOption;
   final bool showEqualizerAndTechnicalInfoOptions;
+  final bool showPlayerStyleOption;
   final BuildContext parentContext;
 
   const _SongOptionsSheetContent({
@@ -82,6 +86,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
     required this.showDeleteOption,
     required this.showRenameOption,
     required this.showEqualizerAndTechnicalInfoOptions,
+    this.showPlayerStyleOption = false,
     required this.parentContext,
   });
 
@@ -413,7 +418,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                             }
                           },
                         ),
-                      if (showRenameOption && !song.isOnline)
+                      if (showRenameOption && !song.isRemote)
                         MenuOptionTile(
                           label: l10n.editSongInfo,
                           icon: LucideIcons.edit3,
@@ -456,7 +461,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         },
                       ),
                       if (showEqualizerAndTechnicalInfoOptions &&
-                          !song.isOnline)
+                          !song.isRemote)
                         MenuOptionTile(
                           label: l10n.technicalInfoFrequency,
                           icon: LucideIcons.activity,
@@ -576,7 +581,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                             );
                           },
                         ),
-                      if (showDeleteOption && !song.isOnline)
+                      if (showDeleteOption && !song.isRemote)
                         MenuOptionTile(
                           label: l10n.deleteFile,
                           icon: LucideIcons.trash2,
@@ -623,11 +628,12 @@ class _SongOptionsSheetContent extends ConsumerWidget {
     );
 
     if (useBlur) {
+      final blurSigma = settings.sheetBlurSigma;
       return RepaintBoundary(
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
             child: sheetContent,
           ),
         ),
@@ -648,6 +654,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     required super.showDeleteOption,
     required super.showRenameOption,
     required super.showEqualizerAndTechnicalInfoOptions,
+    super.showPlayerStyleOption,
     required super.parentContext,
   });
 
@@ -756,7 +763,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
       ),
     );
     final playback = ref.read(playbackProvider.notifier);
-    final bool local = !song.isOnline;
+    final bool local = !song.isRemote;
 
     void snack(String text) {
       if (!parentContext.mounted) return;
@@ -862,6 +869,16 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         playback.shareSong(song);
         Navigator.pop(context);
       }),
+      if (showPlayerStyleOption)
+        _rowTile(
+          const Icon(LucideIcons.layoutTemplate, size: 18, color: Colors.white),
+          l10n.playerStyle,
+          () {
+            AppHaptics.light();
+            Navigator.pop(context);
+            openPlayerStylePicker(parentContext);
+          },
+        ),
       if (playlist != null)
         _rowTile(
           const Icon(LucideIcons.listX, size: 18, color: Colors.white),
@@ -1121,11 +1138,14 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     );
 
     if (useBlur) {
+      final blurSigma = ref.watch(
+        settingsProvider.select((s) => s.sheetBlurSigma),
+      );
       body = RepaintBoundary(
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
             child: body,
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
+import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/ui/android/player/expanded/android_expanded_player.dart';
 import 'package:looper_player/ui/android/player/expanded/gesture_artwork.dart';
@@ -25,6 +26,9 @@ import 'package:looper_player/core/providers/player_expand_provider.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
+import 'package:looper_player/ui/android/shell/bar_styles.dart';
+import 'package:looper_player/features/playback/presentation/widgets/lyrics/advanced_lyric_line/advanced_lyric_line.dart'
+    show artworkRawColorProvider;
 import 'fluid_player_motion.dart';
 import '../../widgets/premium_section.dart';
 
@@ -202,8 +206,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     if (r > 1.0) return 1.0;
     if (r < 0.0) return 0.0;
     if (pixelsPerSecondDy < -200) return 1.0;
-    if (pixelsPerSecondDy > 200) return 0.0;
-    return r > 0.4 ? 1.0 : 0.0;
+    if (pixelsPerSecondDy > 150) return 0.0;
+    return r > 0.72 ? 1.0 : 0.0;
   }
 
   // Runs every animation frame / drag event. Only feeds the shared notifier -
@@ -396,6 +400,11 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
       return const SizedBox.shrink();
     }
 
+    final barStyle = MusicBarStyle.fromSetting(settings.musicBarStyle);
+    final bool isPillLike =
+        barStyle == MusicBarStyle.pill || barStyle == MusicBarStyle.artglow;
+    final bool isRoundArt = barStyle != MusicBarStyle.bare;
+
     if (!settings.enableSlideGesture) {
       final Size windowSize = MediaQuery.sizeOf(context);
       // Landscape phones are short - shrink the bar to match PremiumNavbar's
@@ -537,17 +546,24 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // is open; the mini bar sits over Home, not over it.
     final bool frosted = settings.frostedMusicBar;
     final bool isBlurActive = frosted || settings.musicBarShouldBlur;
-    final bool barGlass = isBlurActive && !settings.enableDynamicTheming;
-    final Color minimizedBgColor = frosted
+    final bool barGlass =
+        isBlurActive &&
+        !settings.enableDynamicTheming &&
+        barStyle == MusicBarStyle.pill;
+    final Color minimizedBgColor = barStyle != MusicBarStyle.pill
+        ? Colors.transparent
+        : frosted
         ? PremiumMusicBarState.frostBarColor
         : isBlurActive
         ? (settings.enableDynamicTheming
               ? PremiumMusicBarState.barColor
               : PremiumMusicBarState.translucentBarColor)
         : Theme.of(context).colorScheme.surfaceContainer;
-    final double barBlurSigma = frosted
+    final double customBarSigma = settings.musicBarBlurSigma;
+    final double barBlurSigma = frosted &&
+            settings.musicBarBlurIntensity == AppDefaults.musicBarBlurIntensity
         ? PremiumMusicBarState.frostBlurSigma
-        : 16.0;
+        : customBarSigma;
     final Size windowSize = MediaQuery.sizeOf(context);
     final double musicDarkness = settings.musicDarkness.isNaN
         ? 0.62
@@ -608,9 +624,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
         child: _buildMiniPlayerContent(
           song,
           isPlaying,
-          settings.musicBarShouldBlur,
+          isBlurActive,
           Colors.transparent,
-          0.0,
+          barBlurSigma,
           settings,
         ),
       ),
@@ -761,15 +777,10 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
             const double kTouchSlop = 8.0;
             if (_accumulatedDx.abs() > kTouchSlop ||
                 _accumulatedDy.abs() > kTouchSlop) {
-              if (_accumulatedDx.abs() > _accumulatedDy.abs() &&
-                  (isCollapsed || isExpanded)) {
+              if (_accumulatedDx.abs() > _accumulatedDy.abs() && isCollapsed) {
                 _dragAxis = _FluidDragAxis.horizontal;
-                if (isCollapsed) {
-                  _miniHorizontalOffset = _accumulatedDx;
-                  _miniHorizontalController.value = _miniHorizontalOffset;
-                } else {
-                  _expandedHorizontalDx = _accumulatedDx;
-                }
+                _miniHorizontalOffset = _accumulatedDx;
+                _miniHorizontalController.value = _miniHorizontalOffset;
               } else {
                 _dragAxis = _FluidDragAxis.vertical;
                 final double travel = _geometry(windowSize).travel;
@@ -954,7 +965,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               );
               final double cornerRadius = FluidPlayerGeometry.panelRadiusAt(
                 p,
-                pill: settings.pillMusicBar,
+                pill: isPillLike,
               );
               final RRect panelRRect = RRect.fromRectAndRadius(
                 panel,
@@ -968,7 +979,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                   // Shadow + hairline border of the panel. Fades out in the
                   // first 20% so the blurred shadow isn't redrawn across a
                   // screen-sized rect for the whole motion.
-                  if (p < kFluidHandoff)
+                  if (p < kFluidHandoff &&
+                      (barStyle == MusicBarStyle.pill || p > 0.01))
                     Positioned.fromRect(
                       rect: panel,
                       child: IgnorePointer(
@@ -1016,7 +1028,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                 // 1. Minimized background. Faded through its color and
                                 // blur strength rather than an Opacity: a BackdropFilter
                                 // under an Opacity forces an extra offscreen pass.
-                                if (p < kFluidHandoff)
+                                if (p < kFluidHandoff &&
+                      (barStyle == MusicBarStyle.pill || p > 0.01))
                                   Positioned.fill(
                                     key: const ValueKey('fluid_bg_minimized'),
                                     child: () {
@@ -1028,7 +1041,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                           alpha: minimizedBgColor.a * rest,
                                         ),
                                       );
-                                      if (!isBlurActive || rest <= 0) {
+                                      if (!barGlass || rest <= 0) {
                                         return fill;
                                       }
                                       return BackdropFilter(
@@ -1156,7 +1169,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                               borderRadius: BorderRadius.circular(
                                                 FluidPlayerGeometry.miniArtRadius(
                                                   compact: isCompact,
-                                                  round: settings.pillMusicBar,
+                                                  round: isRoundArt,
                                                 ),
                                               ),
                                               child: p > 0.01
@@ -1209,8 +1222,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                                 FluidPlayerGeometry.morphArtRadius(
                                                       p,
                                                       compact: isCompact,
-                                                      round:
-                                                          settings.pillMusicBar,
+                                                      round: isRoundArt,
                                                     ) /
                                                     scale,
                                               ),
@@ -1240,8 +1252,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                                 FluidPlayerGeometry.morphArtRadius(
                                                       p,
                                                       compact: isCompact,
-                                                      round:
-                                                          settings.pillMusicBar,
+                                                      round: isRoundArt,
                                                     ) /
                                                     scale,
                                               ),

@@ -18,6 +18,10 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart';
+import 'package:looper_player/features/sources/data/source_cache.dart';
+import 'package:looper_player/features/sources/data/source_settings.dart';
+import 'package:looper_player/features/sources/presentation/sources_providers.dart';
+import 'package:looper_player/features/sources/presentation/sources_screen.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/folder_picker_helper.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -44,6 +48,7 @@ List<({String title, List<Widget> tiles})> onlineSettingsSections(
       title: l10n.onlineMusic,
       tiles: const [
         _EnabledTile(),
+        _SourcesTile(),
         OnlineAccountTile(),
         _RefreshTile(),
         ContentRegionTile(),
@@ -72,6 +77,8 @@ List<Widget> onlineCacheTiles(WidgetRef ref) =>
         _CachePlayedMobileTile(),
         _CacheLimitTile(),
         _CacheTile(),
+        _SourceCacheLimitTile(),
+        _SourceCacheTile(),
       ]
     : const [];
 
@@ -1032,6 +1039,113 @@ class _ClearAnimatedArtworkCacheTile extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(l10n.animatedArtworkCacheCleared),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
+    );
+  }
+}
+
+class _SourcesTile extends ConsumerWidget {
+  const _SourcesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final configs = ref.watch(sourceRegistryProvider);
+    final extraCount = configs.where((c) => !c.isYouTube).length;
+    final sub = extraCount == 0
+        ? 'Add a lossless source'
+        : 'YouTube, plus $extraCount more';
+    return ListTile(
+      leading: const Icon(LucideIcons.server, color: Colors.white70),
+      title: Text('Sources', style: _title()),
+      subtitle: Text(sub, style: _sub()),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      onTap: () {
+        Navigator.of(context).push(
+          riseRoute(const SourcesScreen()),
+        );
+      },
+    );
+  }
+}
+
+class _SourceCacheLimitTile extends ConsumerWidget {
+  const _SourceCacheLimitTile();
+
+  static const _limits = [512, 1024, 2048, 5120, 10240];
+
+  static String _fmt(int mb) => mb >= 1024 ? '${mb ~/ 1024} GB' : '$mb MB';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(sourceSettingsProvider);
+    return ListTile(
+      leading: const Icon(LucideIcons.hardDrive, color: Colors.white70),
+      title: Text('Lossless cache limit', style: _title()),
+      trailing: DropdownButton<int>(
+        value: _limits.contains(settings.sourceCacheLimitMB)
+            ? settings.sourceCacheLimitMB
+            : 2048,
+        dropdownColor: const Color(0xFF1A1A1A),
+        style: AppFonts.settingsStyle(color: Colors.white70),
+        underline: const SizedBox.shrink(),
+        items: [
+          for (final mb in _limits)
+            DropdownMenuItem(value: mb, child: Text(_fmt(mb))),
+        ],
+        onChanged: (mb) {
+          if (mb != null) {
+            ref
+                .read(sourceSettingsProvider.notifier)
+                .update(settings.copyWith(sourceCacheLimitMB: mb));
+          }
+        },
+      ),
+    );
+  }
+}
+
+class _SourceCacheTile extends StatefulWidget {
+  const _SourceCacheTile();
+
+  @override
+  State<_SourceCacheTile> createState() => _SourceCacheTileState();
+}
+
+class _SourceCacheTileState extends State<_SourceCacheTile> {
+  int? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final b = await SourceCache.instance.sizeBytes();
+    if (mounted) setState(() => _bytes = b);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mb = ((_bytes ?? 0) / (1024 * 1024)).toStringAsFixed(1);
+    return ListTile(
+      leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
+      title: Text(
+        'Clear lossless cache',
+        style: AppFonts.settingsStyle(color: Colors.redAccent),
+      ),
+      subtitle: Text('$mb MB used', style: _sub()),
+      onTap: () async {
+        await SourceCache.instance.clear();
+        await _refresh();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Lossless cache cleared'),
               behavior: SnackBarBehavior.floating,
             ),
           );

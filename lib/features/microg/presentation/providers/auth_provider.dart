@@ -56,10 +56,15 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<({String url, String account})?> microgLink(MicrogInfo info) async {
     final type = info.accountType!;
     try {
-      final account = await MicrogPlatform.chooseAccount(type);
+      final account = await MicrogPlatform.chooseAccount(
+        type,
+      ).timeout(const Duration(seconds: 60));
       if (account == null) return null;
       return (
-        url: await MicrogPlatform.webloginUrl(account, type),
+        url: await MicrogPlatform.webloginUrl(
+          account,
+          type,
+        ).timeout(const Duration(seconds: 30)),
         account: account,
       );
     } catch (e) {
@@ -76,7 +81,9 @@ class AuthNotifier extends Notifier<AuthState> {
     final auth = AccountAuth.instance;
     auth.trial(session);
     try {
-      final account = await OnlineApi.account();
+      final account = await OnlineApi.account().timeout(
+        const Duration(seconds: 20),
+      );
       final name = account.name;
       if (name == null) {
         await auth.abort('YouTube did not accept this sign-in');

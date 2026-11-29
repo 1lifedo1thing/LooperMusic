@@ -70,6 +70,9 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
                 a,
           ]
         : const <OnlineCollection>[];
+    if (displayOnline.length > 1) {
+      sortOnlineArtistsList(displayOnline, sortOption);
+    }
 
     final totalDisplayCount = displayLocal.length + displayOnline.length;
 

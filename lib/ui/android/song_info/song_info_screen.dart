@@ -548,12 +548,15 @@ class _SongInfoScreenState extends ConsumerState<SongInfoScreen> {
       settingsProvider.select((s) => s.sheetShouldBlur),
     );
     if (!useBlur) return card;
+    final blurSigma = ref.watch(
+      settingsProvider.select((s) => s.sheetBlurSigma),
+    );
 
     return RepaintBoundary(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: card,
         ),
       ),

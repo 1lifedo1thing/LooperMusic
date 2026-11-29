@@ -520,7 +520,7 @@ abstract final class DownloadFolders {
 
   /// Whether [path] is a file inside one of [dirs].
   static bool contains(String path, Iterable<String> dirs) =>
-      !path.startsWith('yt:') &&
+      !isRemotePath(path) &&
       dirs.any((d) => d.isNotEmpty && p.isWithin(d, path));
 
   @visibleForTesting

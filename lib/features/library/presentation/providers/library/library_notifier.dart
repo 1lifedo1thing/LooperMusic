@@ -469,7 +469,7 @@ class Library extends _$Library {
     song.isFavorite = newFavorite;
 
     try {
-      if (song.path.startsWith('yt:')) {
+      if (song.isRemote) {
         await OnlinePlayback.persist([song]);
       }
       await DbService.isar.writeTxn(() async {
@@ -531,7 +531,7 @@ class Library extends _$Library {
       final songsToDelete = allSongs.where((song) {
         // Online songs have no folder; deleting them would lose favorites
         // and playlist entries.
-        if (song.path.startsWith('yt:')) return false;
+        if (song.isRemote) return false;
         // Downloads stay even when their folder is not a library folder.
         if (DownloadFolders.contains(song.path, downloadDirs)) return false;
         return !activeFolders.any((folder) {
@@ -982,7 +982,9 @@ class Library extends _$Library {
   QueryBuilder<Song, Song, QAfterFilterCondition> _localSongs() {
     final cached = _cachedSongPaths;
     return DbService.isar.songs.filter().group((q) {
-      final local = q.not().pathStartsWith('yt:');
+      final local = q.group(
+        (g) => g.not().pathStartsWith('yt:').and().not().pathStartsWith('src:'),
+      );
       return cached.isEmpty
           ? local
           : local.or().anyOf(cached, (q, path) => q.pathEqualTo(path));
@@ -1106,6 +1108,9 @@ class Library extends _$Library {
           .filter()
           .not()
           .pathStartsWith('yt:')
+          .and()
+          .not()
+          .pathStartsWith('src:')
           .sortByPlayCountDesc()
           .thenByDateAddedDesc()
           .thenByPath()
@@ -1115,6 +1120,9 @@ class Library extends _$Library {
           .filter()
           .not()
           .pathStartsWith('yt:')
+          .and()
+          .not()
+          .pathStartsWith('src:')
           .sortByDateAddedDesc()
           .thenByPath()
           .limit(10)

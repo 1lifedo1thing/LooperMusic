@@ -501,6 +501,9 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MicrogAuth.CHANNEL)
             .setMethodCallHandler(auth::onMethodCall)
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SecretBox.CHANNEL)
+            .setMethodCallHandler(SecretBox::onMethodCall)
+
         val updateChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
         inAppUpdater?.onDestroy() // configureFlutterEngine can run again for the same activity
         val updater = InAppUpdater(this) { updateChannel.invokeMethod("onUpdateDownloaded", null) }

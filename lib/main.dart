@@ -26,11 +26,13 @@ import 'package:looper_player/ui/widgets/common/keyboard_handler.dart';
 import 'package:looper_player/ui/widgets/common/desktop_ui_scale.dart';
 import 'core/utils/logger_helper.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/features/sources/data/source_registry.dart';
 
 final dbInitializerProvider = FutureProvider<void>((ref) async {
   LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
   await DbService.init();
   await ref.read(settingsProvider.notifier).initialization;
+  await SourceRegistry.instance.load();
   LoggerHelper.write('dbInitializerProvider: Initialization finished.');
 });
 

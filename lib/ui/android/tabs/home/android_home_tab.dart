@@ -88,8 +88,27 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
   int _pointers = 0;
   // How far Home is pulled past its top; the hero artwork stretches to fill it.
   final _overscroll = ValueNotifier<double>(0);
-  // How far Home is scrolled down; the pinned buttons tuck up with it.
+  // How far Home is scrolled down (clamped to HomeTopBar.tuckDistance so
+  // HomeTopBar stops rebuilding once fully tucked).
   final _scrolled = ValueNotifier<double>(0);
+
+  // Memoized sorted sections so unrelated rebuilds (e.g. playlists, online
+  // feed, accent, reorder toggle) don't re-iterate or re-sort the library.
+  List<Song>? _cachedSongsForGenres;
+  GenreSortOption? _cachedGenreSort;
+  String? _cachedUnknownLabel;
+  Map<String, List<Song>> _cachedGenresMap = const {};
+  List<String> _cachedGenres = const [];
+
+  List<Artist>? _cachedRawArtists;
+  List<Song>? _cachedSongsForArtists;
+  ArtistSortOption? _cachedArtistSort;
+  List<Artist> _cachedArtists = const [];
+
+  List<Album>? _cachedRawAlbums;
+  List<Song>? _cachedSongsForAlbums;
+  AlbumSortOption? _cachedAlbumSort;
+  List<Album> _cachedAlbums = const [];
 
   @override
   void dispose() {
@@ -320,77 +339,57 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
           GenreSortOption.values.length - 1,
         )];
 
-    final genresMap = <String, List<Song>>{};
-    for (var song in songs) {
-      final genre = song.genre ?? l10n.unknown;
-      genresMap.putIfAbsent(genre, () => []).add(song);
+    Map<String, List<Song>> genresMap = const {};
+    List<String> genres = const [];
+    if (showHomeGenres) {
+      if (!identical(_cachedSongsForGenres, songs) ||
+          _cachedGenreSort != genreSort ||
+          _cachedUnknownLabel != l10n.unknown) {
+        final map = <String, List<Song>>{};
+        for (var song in songs) {
+          final genre = song.genre ?? l10n.unknown;
+          map.putIfAbsent(genre, () => []).add(song);
+        }
+        final list = map.keys.toList();
+        sortGenresList(list, map, genreSort);
+        _cachedSongsForGenres = songs;
+        _cachedGenreSort = genreSort;
+        _cachedUnknownLabel = l10n.unknown;
+        _cachedGenresMap = map;
+        _cachedGenres = list;
+      }
+      genresMap = _cachedGenresMap;
+      genres = _cachedGenres;
     }
 
-    final genres = genresMap.keys.toList();
-    switch (genreSort) {
-      case GenreSortOption.nameAsc:
-        genres.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-        break;
-      case GenreSortOption.nameDesc:
-        genres.sort((a, b) => b.toLowerCase().compareTo(a.toLowerCase()));
-        break;
-      case GenreSortOption.songCountDesc:
-        genres.sort(
-          (a, b) => genresMap[b]!.length.compareTo(genresMap[a]!.length),
-        );
-        break;
-      case GenreSortOption.songCountAsc:
-        genres.sort(
-          (a, b) => genresMap[a]!.length.compareTo(genresMap[b]!.length),
-        );
-        break;
+    List<Artist> artists = const [];
+    if (showHomeArtists) {
+      if (!identical(_cachedRawArtists, rawArtists) ||
+          !identical(_cachedSongsForArtists, songs) ||
+          _cachedArtistSort != artistSort) {
+        final list = List<Artist>.from(rawArtists);
+        sortArtistsList(list, songs, artistSort);
+        _cachedRawArtists = rawArtists;
+        _cachedSongsForArtists = songs;
+        _cachedArtistSort = artistSort;
+        _cachedArtists = list;
+      }
+      artists = _cachedArtists;
     }
 
-    final artists = List<Artist>.from(rawArtists);
-    if (artistSort == ArtistSortOption.nameAsc) {
-      artists.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
-    } else {
-      artists.sort(
-        (a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()),
-      );
-    }
-
-    final albums = List<Album>.from(rawAlbums);
-    switch (albumSort) {
-      case AlbumSortOption.nameAsc:
-        albums.sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-        );
-        break;
-      case AlbumSortOption.nameDesc:
-        albums.sort(
-          (a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()),
-        );
-        break;
-      case AlbumSortOption.dateAddedNewest:
-        albums.sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
-        break;
-      case AlbumSortOption.dateAddedOldest:
-        albums.sort((a, b) => a.dateAdded.compareTo(b.dateAdded));
-        break;
-      case AlbumSortOption.yearNewest:
-        albums.sort((a, b) {
-          if (a.year == null && b.year == null) return 0;
-          if (a.year == null) return 1;
-          if (b.year == null) return -1;
-          return b.year!.compareTo(a.year!);
-        });
-        break;
-      case AlbumSortOption.yearOldest:
-        albums.sort((a, b) {
-          if (a.year == null && b.year == null) return 0;
-          if (a.year == null) return 1;
-          if (b.year == null) return -1;
-          return a.year!.compareTo(b.year!);
-        });
-        break;
+    List<Album> albums = const [];
+    if (showHomeAlbums) {
+      if (!identical(_cachedRawAlbums, rawAlbums) ||
+          !identical(_cachedSongsForAlbums, songs) ||
+          _cachedAlbumSort != albumSort) {
+        final list = List<Album>.from(rawAlbums);
+        sortAlbumsList(list, songs, albumSort);
+        _cachedRawAlbums = rawAlbums;
+        _cachedSongsForAlbums = songs;
+        _cachedAlbumSort = albumSort;
+        _cachedAlbums = list;
+      }
+      albums = _cachedAlbums;
     }
 
     // Reopening the app: the saved library is still loading from the
@@ -788,16 +787,18 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
     final accent = ref.watch(settingsProvider.select((s) => s.accent));
     final orderedSlivers = <Widget>[
       SliverToBoxAdapter(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: _reordering
-              ? Padding(
-                  padding: EdgeInsets.only(
-                    top: MediaQuery.paddingOf(context).top,
-                  ),
-                  child: _buildReorderBar(l10n, useBlur, accent),
-                )
-              : header,
+        child: RepaintBoundary(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: _reordering
+                ? Padding(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.paddingOf(context).top,
+                    ),
+                    child: _buildReorderBar(l10n, useBlur, accent),
+                  )
+                : header,
+          ),
         ),
       ),
       SliverFadeTransition(
@@ -877,9 +878,9 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
                         0.0,
                         m.minScrollExtent - m.pixels,
                       );
-                      _scrolled.value = math.max(
+                      _scrolled.value = (m.pixels - m.minScrollExtent).clamp(
                         0.0,
-                        m.pixels - m.minScrollExtent,
+                        HomeTopBar.tuckDistance,
                       );
                     }
                     return false;

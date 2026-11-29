@@ -4,7 +4,7 @@ description: "Looper Music - A powerful music player."
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 3.1.0+7005
+version: 3.2.0+7006
 
 environment:
   sdk: ^3.11.0
@@ -266,4 +266,20 @@ flutter:
           weight: 600
         - asset: assets/fonts/stack_sans_text/StackSansText-Bold.ttf
           weight: 700
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/playfair_display/PlayfairDisplay-Medium.ttf
+          weight: 400
+        - asset: assets/fonts/playfair_display/PlayfairDisplay-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/playfair_display/PlayfairDisplay-Medium.ttf
+          weight: 600
+        - asset: assets/fonts/playfair_display/PlayfairDisplay-Medium.ttf
+          weight: 700
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/jetbrains_mono/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/jetbrains_mono/JetBrainsMono-Regular.ttf
+          weight: 600
 

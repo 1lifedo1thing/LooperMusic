@@ -71,8 +71,16 @@ class Song {
   ];
 }
 
+/// Paths of songs that are not files on this device: YouTube (`yt:`) and
+/// user-added sources (`src:`, docs/lossless/02).
+bool isRemotePath(String path) =>
+    path.startsWith('yt:') || path.startsWith('src:');
+
 extension SongOnlineX on Song {
+  /// YouTube only. "Not a file here" is [isRemote].
   bool get isOnline => path.startsWith('yt:');
+  bool get isSourced => path.startsWith('src:');
+  bool get isRemote => isRemotePath(path);
   String? get videoId => isOnline ? path.substring(3) : null;
 }
 
@@ -223,6 +231,15 @@ class AppSettings {
   @ignore
   bool get frostedMusicBar =>
       frostedMusicBarPref ?? AppDefaults.frostedMusicBar;
+  // Music bar style: 'pill', 'sections', 'artglow', 'bare'. Null defaults to 'pill'.
+  String? musicBarStylePref;
+  @ignore
+  String get musicBarStyle => musicBarStylePref ?? 'pill';
+  // Navbar style: 'premium', 'classic', 'capsule', 'minimal'. Null migrates from classicNavbar.
+  String? navbarStylePref;
+  @ignore
+  String get navbarStyle =>
+      navbarStylePref ?? (classicNavbar ? 'classic' : 'premium');
   // The fading blur under Home's pinned status-bar header; on its own toggle,
   // independent of the sheet blur settings.
   bool statusBarBlur = AppDefaults.statusBarBlur;
@@ -347,6 +364,8 @@ class AppSettings {
   // longer shown as one (LyricLine.pairHeads). Stored inverted so grouping
   // stays on by default, also for settings saved before it existed.
   bool lyricsNoLineGrouping = AppDefaults.lyricsNoLineGrouping;
+  bool showLyricsTranslation = false;
+  bool showLyricsRomanization = false;
   // "Follow Now Playing Background" off: the lyrics screen uses its own
   // gradient / blurred-art options. Inverted so following is the default.
   bool lyricsOwnBackground = AppDefaults.lyricsOwnBackground;
@@ -370,6 +389,13 @@ class AppSettings {
   double libraryDarkness = AppDefaults.libraryDarkness;
   double musicDarkness = AppDefaults.musicDarkness;
   double lyricsDarkness = AppDefaults.lyricsDarkness;
+
+  double statusBarBlurIntensity = AppDefaults.statusBarBlurIntensity;
+  double headerBlurIntensity = AppDefaults.headerBlurIntensity;
+  double musicBarBlurIntensity = AppDefaults.musicBarBlurIntensity;
+  double sheetBlurIntensity = AppDefaults.sheetBlurIntensity;
+  double playerBlurIntensity = AppDefaults.playerBlurIntensity;
+  double lyricsBlurIntensity = AppDefaults.lyricsBlurIntensity;
 
   /// Desktop only: darkness of the overlay on the window's artwork background.
   /// Rows saved before the setting existed read back as NaN (treated as the
@@ -400,10 +426,14 @@ class AppSettings {
   // NaN on rows saved before this field existed; read through the getter.
   double letterSpacingPercent = AppDefaults.letterSpacingPercent;
   bool useNewFontLyrics = AppDefaults.useNewFontLyrics;
-  String customFontFamilyLyrics = AppDefaults.customFontFamilyLyrics;
+  String? customFontFamilyLyrics = AppDefaults.customFontFamilyLyrics;
   String customFontWeightLyrics = AppDefaults.customFontWeightLyrics;
   int customFontWeightLyricsDelta = AppDefaults.customFontWeightLyricsDelta;
   int activeLyricsFontWeightDelta = AppDefaults.activeLyricsFontWeightDelta;
+  int lyricsWeightOverride = AppDefaults.lyricsWeightOverride;
+  bool lyricsItalic = AppDefaults.lyricsItalic;
+  double lyricsLineSpacing = AppDefaults.lyricsLineSpacing;
+  String lyricsTextCase = AppDefaults.lyricsTextCase;
   bool equalizerEnabled = AppDefaults.equalizerEnabled;
   List<double> globalEqualizerGains = [];
   bool equalizerGlobalMode = AppDefaults.equalizerGlobalMode;
@@ -436,6 +466,11 @@ class AppSettings {
   /// letters). Word/char use real word timing when the lyrics have it and
   /// approximate it otherwise.
   String lyricsSyncStyle = AppDefaults.lyricsSyncStyle;
+
+  /// Portrait Lyrics Screen layout style ('classic', 'arc', 'spatial', 'vinyl',
+  /// 'editorial', 'karaoke', 'poster', 'oled', 'm3', 'timeline', 'zen',
+  /// 'carddeck'). Empty/unknown falls back to 'classic'.
+  String lyricsStyle = AppDefaults.lyricsStyle;
 
   /// The lyrics timing offset every song starts with, in ms (positive =
   /// earlier). A song the user re-times keeps its own value in

@@ -21,6 +21,10 @@ import '../../quality_badge_sheet.dart';
 import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/ui/android/player/expanded/player_style_picker.dart';
+import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
+import 'package:looper_player/ui/android/player/lyrics/lyrics_style_picker.dart';
+import 'package:looper_player/ui/android/shell/bar_styles.dart';
+export 'blur_intensity_sliders.dart';
 export 'darkness_sliders.dart';
 export 'package:looper_player/features/playback/presentation/widgets/lyrics/advanced_lyric_line/advanced_lyric_line.dart'
     show activeLyricsIsWhite, AdvancedLyricLine, inactiveLyricsOpacity;

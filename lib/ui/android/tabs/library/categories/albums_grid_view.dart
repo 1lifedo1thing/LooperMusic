@@ -92,6 +92,9 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                     a,
               ]
             : const <OnlineCollection>[];
+        if (displayOnline.length > 1) {
+          sortOnlineAlbumsList(displayOnline, sortOption);
+        }
 
         final totalDisplayCount = displayLocal.length + displayOnline.length;
 

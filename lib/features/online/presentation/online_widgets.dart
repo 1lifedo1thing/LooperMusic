@@ -1652,27 +1652,18 @@ class OnlineMoreSliver extends ConsumerWidget {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
 
-    final shelves = SliverToBoxAdapter(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        child: firstLoad
-            ? const AppSkeleton(
-                key: ValueKey('online_more_skeleton'),
-                child: OnlineShelfSkeleton(),
-              )
-            : KeyedSubtree(
-                key: const ValueKey('online_more_content'),
-                child: Column(
-                  children: [
-                    for (final shelf in remaining)
-                      OnlineShelfView(shelf: shelf),
-                  ],
-                ),
-              ),
-      ),
-    );
+    final Widget shelves = firstLoad
+        ? const SliverToBoxAdapter(
+            child: AppSkeleton(
+              key: ValueKey('online_more_skeleton'),
+              child: OnlineShelfSkeleton(),
+            ),
+          )
+        : SliverList.builder(
+            itemCount: remaining.length,
+            itemBuilder: (context, index) =>
+                OnlineShelfView(shelf: remaining[index]),
+          );
     if (firstLoad || home.continuation == null) return shelves;
     return SliverMainAxisGroup(
       slivers: [

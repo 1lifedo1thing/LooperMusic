@@ -13,6 +13,7 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/ui/android/shell/smooth_blur.dart';
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
 
@@ -70,6 +71,9 @@ class BlurredBackgroundArt extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final path = song.artPath;
+    final effectiveSigma = sigma == _kSigma
+        ? ref.watch(settingsProvider.select((s) => s.playerBlurSigma))
+        : sigma;
     final Widget staticArt = (path != null && path.isNotEmpty)
         ? RepaintBoundary(
             child: LayoutBuilder(
@@ -83,7 +87,7 @@ class BlurredBackgroundArt extends ConsumerWidget {
                   path: path,
                   size: constraints.biggest,
                   style: (
-                    sigma,
+                    effectiveSigma,
                     saturation,
                     tileMode,
                     resolution,

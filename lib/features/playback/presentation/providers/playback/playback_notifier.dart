@@ -10,7 +10,8 @@ import 'package:looper_player/core/services/storage/media_store_write_service.da
 import 'package:looper_player/features/playback/presentation/providers/lyrics/lyrics_search_provider.dart';
 import 'package:looper_player/features/playback/domain/lyric_models.dart';
 import 'package:looper_player/features/playback/domain/volume_fader.dart';
-import 'package:mpv_audio_kit/mpv_audio_kit.dart';
+import 'package:mpv_audio_kit/mpv_audio_kit.dart' hide SourceResolver;
+import 'package:looper_player/core/services/audio/audio_service.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/features/library/data/scanner/scanner.dart';
@@ -33,6 +34,7 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/online/data/innertube.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
+import 'package:looper_player/features/sources/data/source_resolver.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/data/recommendation_engine.dart';
@@ -873,11 +875,16 @@ class Playback extends _$Playback {
             },
           );
 
-          if (source.userAgent != null) {
-            try {
-              await idlePlayer.setRawProperty('user-agent', source.userAgent!);
-            } catch (_) {}
-          }
+          try {
+            await idlePlayer.setRawProperty(
+              'user-agent',
+              source.userAgent ?? AudioService.looperUserAgent,
+            );
+            await idlePlayer.setRawProperty(
+              'http-header-fields',
+              AudioService.encodeHeaderFields(source.headers),
+            );
+          } catch (_) {}
 
           _armedLoudnessDb = source.loudnessDb;
           await idlePlayer.open(media, play: false);
@@ -1047,7 +1054,7 @@ class Playback extends _$Playback {
 
     final isUrl =
         song.path.startsWith('http://') || song.path.startsWith('https://');
-    if (!isUrl && !song.isOnline) {
+    if (!isUrl && !song.isRemote) {
       await _requestStoragePermissions();
       final file = File(song.path);
       if (!await file.exists()) {
@@ -1153,7 +1160,7 @@ class Playback extends _$Playback {
       position: initialPosition ?? Duration.zero,
       isRestoredSession: initialPosition != null,
     );
-    if (song.isOnline) {
+    if (song.isRemote) {
       await OnlinePlayback.persist([song]);
     }
     ref.read(lyricsProvider.notifier).fetchForSong(song);
@@ -1210,9 +1217,11 @@ class Playback extends _$Playback {
           customFilter: customFilter,
           interruptionPolicy: _getInterruptionPolicy(),
           userAgent: source.userAgent,
+          headers: source.headers,
           onlineLoudnessGain: onlineLoudnessGain,
+          logPath: song.path,
         );
-    if (song.isOnline) _onlineFailStreak = 0;
+    if (song.isRemote) _onlineFailStreak = 0;
 
     if (targetPlay) {
       state = state.copyWith(isPlaying: true);
@@ -2205,7 +2214,7 @@ class Playback extends _$Playback {
 
     // Persist to database safely
     try {
-      if (song.isOnline) {
+      if (song.isRemote) {
         await OnlinePlayback.persist([song]);
       }
 
