@@ -1,4 +1,5 @@
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
@@ -112,6 +113,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
 
   @override
   void dispose() {
+    ScrollSettler.setScrolling(false);
     _overscroll.dispose();
     _scrolled.dispose();
     _holdTimer?.cancel();
@@ -870,18 +872,25 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
             },
             child: Stack(
               children: [
-                NotificationListener<ScrollUpdateNotification>(
+                NotificationListener<ScrollNotification>(
                   onNotification: (n) {
                     if (n.depth == 0) {
-                      final m = n.metrics;
-                      _overscroll.value = math.max(
-                        0.0,
-                        m.minScrollExtent - m.pixels,
-                      );
-                      _scrolled.value = (m.pixels - m.minScrollExtent).clamp(
-                        0.0,
-                        HomeTopBar.tuckDistance,
-                      );
+                      if (n is ScrollStartNotification) {
+                        ScrollSettler.setScrolling(true);
+                      } else if (n is ScrollEndNotification) {
+                        ScrollSettler.setScrolling(false);
+                      }
+                      if (n is ScrollUpdateNotification) {
+                        final m = n.metrics;
+                        _overscroll.value = math.max(
+                          0.0,
+                          m.minScrollExtent - m.pixels,
+                        );
+                        _scrolled.value = (m.pixels - m.minScrollExtent).clamp(
+                          0.0,
+                          HomeTopBar.tuckDistance,
+                        );
+                      }
                     }
                     return false;
                   },

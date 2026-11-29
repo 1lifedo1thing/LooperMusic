@@ -42,7 +42,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
     final onlineArtists =
         ref.watch(onlineAccountArtistsProvider).value ??
         const <OnlineCollection>[];
-    final accent = ref.watch(settingsProvider).accent;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     final showOnline = onlineArtists.isNotEmpty;
     final showLocal =

@@ -44,7 +44,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
     final onlineAlbums =
         ref.watch(onlineAccountAlbumsProvider).value ??
         const <OnlineCollection>[];
-    final accent = ref.watch(settingsProvider).accent;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     return Builder(
       builder: (context) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/services.dart' show appFlavor;
@@ -360,9 +361,16 @@ class InnerTube {
           status: res.statusCode,
         );
       }
-      return jsonDecode(res.body) as Map<String, dynamic>;
+      return _decodeJsonMap(res.body);
     }
   }
+
+  /// Decodes large InnerTube payloads off the UI isolate so incoming feed
+  /// responses don't drop frames while scrolling.
+  static Future<Map<String, dynamic>> _decodeJsonMap(String raw) =>
+      raw.length > 16384
+          ? Isolate.run(() => jsonDecode(raw) as Map<String, dynamic>)
+          : Future.value(jsonDecode(raw) as Map<String, dynamic>);
 
   String _nonce(int n) {
     const abc =
@@ -420,7 +428,7 @@ class InnerTube {
     _noteStatus(res);
     Map<String, dynamic>? body;
     try {
-      body = jsonDecode(res.body) as Map<String, dynamic>;
+      body = await _decodeJsonMap(res.body);
     } catch (_) {}
     return (res.statusCode, body);
   }

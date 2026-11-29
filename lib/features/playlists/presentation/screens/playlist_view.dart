@@ -126,7 +126,7 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
     final hasActiveSong = ref.watch(
       playbackProvider.select((s) => s.currentSong != null),
     );
-    final accent = ref.watch(settingsProvider).accent;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     final showOnline = onlinePlaylists.isNotEmpty;
     final totalCount =

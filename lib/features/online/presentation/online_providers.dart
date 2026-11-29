@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
+import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/microg/domain/auth_state.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
@@ -402,6 +403,7 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
           : (forYouSongs.isNotEmpty ? forYouSongs : state.forYou);
       if (forYouSongs.isNotEmpty) _tasteChanged = false;
 
+      await ScrollSettler.waitUntilIdle();
       state = OnlineHomeState(
         shelves: shelves,
         forYou: effectiveForYou,
@@ -444,6 +446,8 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       final fresh = applyFeedLayoutPass(
         deduplicateShelves([...old, ...more]).skip(old.length).toList(),
       );
+      await ScrollSettler.waitUntilIdle();
+      if (state.continuation != token) return;
       state = OnlineHomeState(
         shelves: [...old, ...fresh],
         forYou: state.forYou,
