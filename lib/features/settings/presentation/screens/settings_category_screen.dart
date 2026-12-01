@@ -196,8 +196,8 @@ class SettingsCategoryScreen extends ConsumerWidget {
         (
           title: l10n.sectionPlayer,
           tiles: [
-            const FluidPlayerTile(),
-            const PlayerStyleTile(),
+            // The style picker's sheet is already on the style screen.
+            if (!sheet) ...[const FluidPlayerTile(), const PlayerStyleTile()],
             // Classic and Studio / Vista draw the immersive top art.
             if (classic ||
                 settings.playerStyle == 'studio' ||
@@ -314,7 +314,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
         (
           title: l10n.sectionLook,
           tiles: [
-            const LyricsStyleTile(),
+            if (!sheet) const LyricsStyleTile(),
             const DynamicColorActiveLyricsTile(),
             sub(!activeLyricsIsWhite(settings), const [
               ActiveLyricsIntensityTile(),

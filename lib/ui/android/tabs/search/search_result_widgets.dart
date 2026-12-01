@@ -112,18 +112,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// [sliver] on Analyze's flat 12px card, inset from the screen edges.
-Widget _cardSliver(Widget sliver) => SliverPadding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
-  sliver: DecoratedSliver(
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    sliver: SliverPadding(padding: const EdgeInsets.all(6), sliver: sliver),
-  ),
-);
-
 /// A square or round thumbnail: the artwork at [path], or [icon] on a tinted
 /// tile when there is none.
 class _Thumb extends StatelessWidget {
@@ -553,25 +541,28 @@ class _OnlineCardsSliverState extends ConsumerState<_OnlineCardsSliver> {
 
     return SliverMainAxisGroup(
       slivers: [
-        SliverList.builder(
-          itemCount: cards.length,
-          itemBuilder: (context, i) {
-            final c = cards[i];
-            return _ResultRow(
-              thumb: _Thumb(
-                url: c.thumbnail,
-                icon: isArtist ? LucideIcons.user : LucideIcons.disc3,
-                round: isArtist,
-              ),
-              title: c.title,
-              subtitle: c.subtitle ?? fallbackSubtitle,
-              query: widget.query,
-              onTap: () {
-                widget.onRemember();
-                openOnlineCollection(context, c);
-              },
-            );
-          },
+        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        searchCardSliver(
+          SliverList.builder(
+            itemCount: cards.length,
+            itemBuilder: (context, i) {
+              final c = cards[i];
+              return _ResultRow(
+                thumb: _Thumb(
+                  url: c.thumbnail,
+                  icon: isArtist ? LucideIcons.user : LucideIcons.disc3,
+                  round: isArtist,
+                ),
+                title: c.title,
+                subtitle: c.subtitle ?? fallbackSubtitle,
+                query: widget.query,
+                onTap: () {
+                  widget.onRemember();
+                  openOnlineCollection(context, c);
+                },
+              );
+            },
+          ),
         ),
         if (token != null)
           // A lazy list, so the footer builds (and loads) only when it

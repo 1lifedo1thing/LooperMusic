@@ -116,7 +116,7 @@ class _SearchResultsBody extends ConsumerWidget {
           onAction: () => onShowKind(kind),
         ),
       ),
-      _cardSliver(
+      searchCardSliver(
         SliverList.list(
           children: [for (final item in items.take(_previewRows)) row(item)],
         ),
@@ -155,7 +155,7 @@ class _SearchResultsBody extends ConsumerWidget {
             onAction: () => onShowKind(_SearchKind.songs),
           ),
         ),
-        _cardSliver(
+        searchCardSliver(
           SliverList.list(
             children: [for (final song in moreSongs) _song(l10n, song)],
           ),
@@ -248,7 +248,7 @@ class _SearchResultsBody extends ConsumerWidget {
           onAction: onSelectAll,
         ),
       ),
-    _cardSliver(
+    searchCardSliver(
       SliverList.builder(
         itemCount: results.songs.length,
         itemBuilder: (context, index) => _song(l10n, results.songs[index]),
@@ -264,7 +264,7 @@ class _SearchResultsBody extends ConsumerWidget {
       _SearchKind.songs => _allSongs(l10n),
       _SearchKind.artists => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.artists.length,
             itemBuilder: (context, index) =>
@@ -274,7 +274,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.albums => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.albums.length,
             itemBuilder: (context, index) =>
@@ -284,7 +284,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.playlists => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.playlists.length,
             itemBuilder: (context, index) =>
@@ -294,7 +294,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.genres => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.genres.length,
             itemBuilder: (context, index) =>

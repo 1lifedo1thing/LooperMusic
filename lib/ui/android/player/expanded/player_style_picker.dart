@@ -206,12 +206,6 @@ class _PlayerStylePickerScreenState
                       title: l10n.nowPlaying,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _CircleButton(
-                    icon: Icons.check_rounded,
-                    label: l10n.save,
-                    onTap: _save,
-                  ),
                 ],
               ),
             ),
@@ -306,6 +300,23 @@ class _PlayerStylePickerScreenState
                     ),
                   ),
               ],
+            ),
+            SizedBox(height: isLandscape ? 8 : 16),
+            FilledButton.icon(
+              onPressed: _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(140, 44),
+              ),
+              icon: const Icon(Icons.check_rounded, size: 20),
+              label: Text(
+                l10n.save,
+                style: AppFonts.jostStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             SizedBox(height: isLandscape ? 8 : 20),
           ],

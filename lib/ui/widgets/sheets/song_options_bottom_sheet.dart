@@ -264,6 +264,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
               children: [
                 SongArtwork(
                   song: song,
+                  showIndicator: false,
                   size: 52,
                   borderRadius: BorderRadius.circular(12),
                   placeholder: Container(
@@ -996,6 +997,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                 children: [
                   SongArtwork(
                     song: song,
+                    showIndicator: false,
                     size: 52,
                     borderRadius: BorderRadius.circular(5),
                   ),

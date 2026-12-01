@@ -158,12 +158,6 @@ class _LyricsStylePickerScreenState
                       title: l10n.lyrics,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _CircleButton(
-                    icon: Icons.check_rounded,
-                    label: l10n.save,
-                    onTap: _save,
-                  ),
                 ],
               ),
             ),
@@ -259,6 +253,23 @@ class _LyricsStylePickerScreenState
                   ),
               ],
             ),
+            SizedBox(height: isLandscape ? 8 : 16),
+            FilledButton.icon(
+              onPressed: _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(140, 44),
+              ),
+              icon: const Icon(Icons.check_rounded, size: 20),
+              label: Text(
+                l10n.save,
+                style: AppFonts.jostStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
             SizedBox(height: isLandscape ? 8 : 20),
           ],
         ),
@@ -266,7 +277,6 @@ class _LyricsStylePickerScreenState
     );
   }
 }
-
 
 class _CircleButton extends StatelessWidget {
   final IconData icon;

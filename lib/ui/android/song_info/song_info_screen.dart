@@ -315,7 +315,11 @@ class _SongInfoScreenState extends ConsumerState<SongInfoScreen> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: SongArtwork(song: widget.song, size: 120),
+            child: SongArtwork(
+              song: widget.song,
+              size: 120,
+              showIndicator: false,
+            ),
           ),
         ),
         const SizedBox(width: 20),

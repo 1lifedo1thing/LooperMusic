@@ -165,7 +165,12 @@ class NowPlayingSongSheet extends StatelessWidget {
 
   Widget _art(double size, BorderRadius radius) =>
       artworkBuilder?.call(size, radius) ??
-      SongArtwork(song: song, size: size, borderRadius: radius);
+      SongArtwork(
+        song: song,
+        size: size,
+        borderRadius: radius,
+        showIndicator: false,
+      );
 
   Widget _iconTile(IconData icon) => DecoratedBox(
     decoration: BoxDecoration(

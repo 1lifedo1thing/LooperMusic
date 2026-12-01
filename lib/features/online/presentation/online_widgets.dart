@@ -1958,16 +1958,17 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
     });
   }
 
-  Widget _cards(List<OnlineCollection> items) => SizedBox(
-    height: 200,
-    child: ListView.builder(
-      scrollDirection: Axis.horizontal,
-      physics: const CardSnapPhysics(extent: 148),
-      padding: const EdgeInsets.symmetric(horizontal: 19),
-      itemCount: items.length,
-      itemBuilder: (_, i) => OnlineCollectionCard(collection: items[i]),
-    ),
-  );
+  // Same sizes as the local artist bubbles / album cards in Search.
+  Widget _cards(List<OnlineCollection> items, {bool artists = false}) =>
+      SizedBox(
+        height: artists ? 132 : 184,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          itemCount: items.length,
+          itemBuilder: (_, i) => _SearchCollectionCard(collection: items[i]),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -2010,7 +2011,7 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
               label: l10n.searchMatchingEyebrow,
             ),
           ),
-          SliverToBoxAdapter(child: _cards(s.artists)),
+          SliverToBoxAdapter(child: _cards(s.artists, artists: true)),
         ],
         if (asSongs.isNotEmpty) ...[
           SliverToBoxAdapter(
@@ -2019,17 +2020,19 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
               label: l10n.searchMatchingEyebrow,
             ),
           ),
-          SliverList.builder(
-            itemCount: asSongs.length,
-            itemBuilder: (context, i) => SongTile(
-              key: ValueKey('online-${asSongs[i].path}'),
-              song: asSongs[i],
-              songs: const [],
-              searchQuery: widget.query,
-              l10n: l10n,
-              // Searches feed the taste profile, like local search does.
-              onPlay: () =>
-                  ref.read(recentSearchesProvider.notifier).add(widget.query),
+          searchCardSliver(
+            SliverList.builder(
+              itemCount: asSongs.length,
+              itemBuilder: (context, i) => SongTile(
+                key: ValueKey('online-${asSongs[i].path}'),
+                song: asSongs[i],
+                songs: const [],
+                searchQuery: widget.query,
+                l10n: l10n,
+                // Searches feed the taste profile, like local search does.
+                onPlay: () =>
+                    ref.read(recentSearchesProvider.notifier).add(widget.query),
+              ),
             ),
           ),
           if (s.continuation case final token?)
@@ -2079,6 +2082,107 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
           SliverToBoxAdapter(child: _cards(s.playlists)),
         ],
       ],
+    );
+  }
+}
+
+/// [sliver] on Search's flat 12px card, inset from the screen edges.
+Widget searchCardSliver(Widget sliver) => SliverPadding(
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  sliver: DecoratedSliver(
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.055),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    sliver: SliverPadding(padding: const EdgeInsets.all(6), sliver: sliver),
+  ),
+);
+
+/// An online artist (round, 80) or album / playlist (square, 124) in the
+/// look of Search's local artist bubbles and album cards.
+class _SearchCollectionCard extends StatelessWidget {
+  const _SearchCollectionCard({required this.collection});
+  final OnlineCollection collection;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final artist = collection.kind == CollectionKind.artist;
+    final size = artist ? 80.0 : 124.0;
+    final subtitle = artist ? null : collectionSubtitle(l10n, collection);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        AppHaptics.light();
+        openOnlineCollection(context, collection);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: SizedBox(
+          width: artist ? 84 : 124,
+          child: Column(
+            crossAxisAlignment: artist
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  OnlineArt(
+                    url: collection.thumbnail,
+                    size: size,
+                    round: artist,
+                    cornerRadius: size * 0.2,
+                    icon: artist ? LucideIcons.user : LucideIcons.disc3,
+                  ),
+                  if (collection.isRadio && !artist)
+                    Positioned(
+                      bottom: 6,
+                      right: 6,
+                      child: Semantics(
+                        label: l10n.onlineRadioStation,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            LucideIcons.radio,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                mixTitle(collection),
+                textAlign: artist ? TextAlign.center : TextAlign.start,
+                maxLines: artist ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.jostStyle(
+                  color: Colors.white,
+                  fontSize: artist ? 12 : 13,
+                  height: artist ? 1.2 : null,
+                  fontWeight: artist ? null : FontWeight.w600,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.jostStyle(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
