@@ -1141,6 +1141,14 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
       ),
     );
 
+    // At most 60% of the screen; the options below the header scroll.
+    body = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
+      child: body,
+    );
+
     if (useBlur) {
       final blurSigma = ref.watch(
         settingsProvider.select((s) => s.sheetBlurSigma),
