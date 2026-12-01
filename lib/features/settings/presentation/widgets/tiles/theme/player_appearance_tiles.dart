@@ -119,6 +119,32 @@ class KeepScreenAwakeTile extends ConsumerWidget {
   }
 }
 
+class LikeCelebrationAnimationTile extends ConsumerWidget {
+  const LikeCelebrationAnimationTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(
+      settingsProvider.select((s) => s.likeCelebrationAnimation ?? false),
+    );
+    final l10n = AppLocalizations.of(context)!;
+    return SwitchListTile(
+      secondary: const Icon(LucideIcons.sparkles),
+      title: Text(l10n.likeCelebrationAnimation, style: _tileTitleStyle()),
+      subtitle: Text(
+        l10n.likeCelebrationAnimationDesc,
+        style: _tileSubtitleStyle(),
+      ),
+      value: enabled,
+      onChanged: (value) {
+        ref
+            .read(settingsProvider.notifier)
+            .updateLikeCelebrationAnimation(value);
+      },
+    );
+  }
+}
+
 class HighRefreshRateTile extends ConsumerWidget {
   const HighRefreshRateTile({super.key});
 

@@ -266,6 +266,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
                   );
                 },
               ),
+            const LikeCelebrationAnimationTile(),
             const KeepScreenAwakeTile(),
           ],
         ),

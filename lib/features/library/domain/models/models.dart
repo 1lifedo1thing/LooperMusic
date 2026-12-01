@@ -523,4 +523,8 @@ class AppSettings {
   /// Whether to lock display to the highest available refresh rate (e.g. 120Hz).
   /// Null on existing installs, treated as true.
   bool? forceHighRefreshRate;
+
+  /// Whether liking a song on Now Playing plays the center-screen wavy star
+  /// celebration animation. Null on existing installs, treated as false.
+  bool? likeCelebrationAnimation;
 }

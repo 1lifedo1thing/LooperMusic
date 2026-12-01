@@ -1187,4 +1187,7 @@ class Settings extends _$Settings {
     }
     await _update((s) => s..forceHighRefreshRate = value);
   }
+
+  Future<void> updateLikeCelebrationAnimation(bool value) =>
+      _update((s) => s..likeCelebrationAnimation = value);
 }

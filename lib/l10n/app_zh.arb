@@ -2114,5 +2114,7 @@
   "blurIntensityPlayer": "Player Background Blur",
   "blurIntensityPlayerDesc": "Intensity of the blurred album artwork on the player screen",
   "blurIntensityLyrics": "Lyrics Background Blur",
-  "blurIntensityLyricsDesc": "Intensity of the blurred album artwork on the lyrics screen"
+  "blurIntensityLyricsDesc": "Intensity of the blurred album artwork on the lyrics screen",
+  "likeCelebrationAnimation": "Like celebration animation",
+  "likeCelebrationAnimationDesc": "Animate the star to screen center with wavy ripples when liking a song"
 }

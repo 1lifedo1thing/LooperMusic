@@ -913,35 +913,41 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
         );
 
         Widget starBtn({double? radius, Color? bg}) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              AppHaptics.selection();
-              _playback.toggleFavorite();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              width: (bg != null ? 52 : 48) * s,
-              height: (bg != null ? 52 : 48) * s,
-              decoration: BoxDecoration(
-                color: bg ?? Colors.transparent,
-                borderRadius: BorderRadius.circular(
-                  (radius ?? (isStarred ? 26 : 18)) * s,
+          return LikeCelebrationSlot(
+            isLiked: isStarred,
+            starSize: 22 * s,
+            starColor: const Color(0xFFFFD54F),
+            onToggle: _playback.toggleFavorite,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                AppHaptics.selection();
+                _playback.toggleFavorite();
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: (bg != null ? 52 : 48) * s,
+                height: (bg != null ? 52 : 48) * s,
+                decoration: BoxDecoration(
+                  color: bg ?? Colors.transparent,
+                  borderRadius: BorderRadius.circular(
+                    (radius ?? (isStarred ? 26 : 18)) * s,
+                  ),
                 ),
-              ),
-              child: AnimatedScale(
-                scale: isStarred ? 1.12 : 1.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: PlayerControlIcon(
-                  isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
-                  color: isStarred
-                      ? const Color(0xFFFFD54F)
-                      : (bg != null
-                            ? c.on
-                            : Colors.white.withValues(alpha: 0.85)),
-                  size: 22 * s,
+                child: AnimatedScale(
+                  scale: isStarred ? 1.12 : 1.0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: PlayerControlIcon(
+                    isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: isStarred
+                        ? const Color(0xFFFFD54F)
+                        : (bg != null
+                              ? c.on
+                              : Colors.white.withValues(alpha: 0.85)),
+                    size: 22 * s,
+                  ),
                 ),
               ),
             ),
@@ -5269,19 +5275,25 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                     _ => Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        IconButton(
-                          onPressed: () {
-                            AppHaptics.selection();
-                            _playback.toggleFavorite();
-                          },
-                          icon: PlayerControlIcon(
-                            isStarred
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            color: isStarred
-                                ? const Color(0xFFFFD54F)
-                                : Colors.white.withValues(alpha: 0.85),
-                            size: 24 * s,
+                        LikeCelebrationSlot(
+                          isLiked: isStarred,
+                          starSize: 24 * s,
+                          starColor: const Color(0xFFFFD54F),
+                          onToggle: _playback.toggleFavorite,
+                          child: IconButton(
+                            onPressed: () {
+                              AppHaptics.selection();
+                              _playback.toggleFavorite();
+                            },
+                            icon: PlayerControlIcon(
+                              isStarred
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              color: isStarred
+                                  ? const Color(0xFFFFD54F)
+                                  : Colors.white.withValues(alpha: 0.85),
+                              size: 24 * s,
+                            ),
                           ),
                         ),
                         IconButton(
@@ -5330,19 +5342,25 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         if (style != PlayerLayoutStyle.m3burst)
-                          IconButton(
-                            onPressed: () {
-                              AppHaptics.selection();
-                              _playback.toggleFavorite();
-                            },
-                            icon: PlayerControlIcon(
-                              isStarred
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              color: isStarred
-                                  ? const Color(0xFFFFD54F)
-                                  : Colors.white.withValues(alpha: 0.85),
-                              size: 20 * s,
+                          LikeCelebrationSlot(
+                            isLiked: isStarred,
+                            starSize: 20 * s,
+                            starColor: const Color(0xFFFFD54F),
+                            onToggle: _playback.toggleFavorite,
+                            child: IconButton(
+                              onPressed: () {
+                                AppHaptics.selection();
+                                _playback.toggleFavorite();
+                              },
+                              icon: PlayerControlIcon(
+                                isStarred
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                color: isStarred
+                                    ? const Color(0xFFFFD54F)
+                                    : Colors.white.withValues(alpha: 0.85),
+                                size: 20 * s,
+                              ),
                             ),
                           ),
                         GestureDetector(

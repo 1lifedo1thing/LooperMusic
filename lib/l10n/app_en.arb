@@ -2161,5 +2161,7 @@
   "artworkEmbedded": "Embedded in file",
   "artworkFolderImage": "Folder image",
   "artworkMotionOff": "Off",
-  "sortTrackNumber": "Track number"
+  "sortTrackNumber": "Track number",
+  "likeCelebrationAnimation": "Like celebration animation",
+  "likeCelebrationAnimationDesc": "Animate the star to screen center with wavy ripples when liking a song"
 }
