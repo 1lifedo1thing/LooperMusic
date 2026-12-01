@@ -18,7 +18,9 @@ class ClassicNavbar extends ConsumerWidget {
 
   static final GlobalKey _homeKey = GlobalKey(debugLabel: 'classic_nav_home');
   static final GlobalKey _songsKey = GlobalKey(debugLabel: 'classic_nav_songs');
-  static final GlobalKey _libraryKey = GlobalKey(debugLabel: 'classic_nav_library');
+  static final GlobalKey _libraryKey = GlobalKey(
+    debugLabel: 'classic_nav_library',
+  );
 
   const ClassicNavbar({
     super.key,

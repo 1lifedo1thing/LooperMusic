@@ -39,6 +39,7 @@ import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/data/recommendation_engine.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/playback/domain/crossmix_models.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_analyzer.dart';
@@ -1285,6 +1286,12 @@ class Playback extends _$Playback {
       await DbService.isar.songs.put(songToUpdate);
     });
 
+    // Online plays also go to the account's YouTube Music history.
+    final videoId = song.videoId;
+    if (play && song.isOnline && videoId != null) {
+      unawaited(YtmActivity.report(videoId));
+    }
+
     if (settings.persistQueue) {
       await ref.read(settingsProvider.notifier).updateLastPlayedSong(song.id);
     }
@@ -2211,6 +2218,10 @@ class Playback extends _$Playback {
     }
     state = state.copyWith(currentSong: song, queue: List.from(_playlist));
     _updateNotification();
+    final videoId = song.videoId;
+    if (song.isOnline && videoId != null) {
+      unawaited(YtmActivity.like(videoId, newFavoriteState));
+    }
 
     // Persist to database safely
     try {

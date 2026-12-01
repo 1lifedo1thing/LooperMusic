@@ -632,8 +632,9 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet>
                       l10n.qualityStageSource,
                       SourceRegistry.instance
                               .configFor(
-                                SourceResolver.instance
-                                        .activeConfigIdFor(song.path) ??
+                                SourceResolver.instance.activeConfigIdFor(
+                                      song.path,
+                                    ) ??
                                     '',
                               )
                               ?.label ??

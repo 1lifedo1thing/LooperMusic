@@ -1,3 +1,4 @@
+import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/welcome/setup_exit_transition.dart';
 
@@ -105,6 +106,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
 
   bool _navAtRoot = true;
   late final _NavDepthObserver _navDepthObserver;
+  final _activityObserver = ActivityNavObserver('tab');
 
   void _setNavAtRoot(bool atRoot) {
     if (_navAtRoot == atRoot) return;
@@ -745,7 +747,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       enabled: settings.enableSlideGesture,
                       child: Navigator(
                         key: navigatorKey,
-                        observers: [_navDepthObserver],
+                        observers: [_navDepthObserver, _activityObserver],
                         onGenerateRoute: (settings) {
                           return PageRouteBuilder(
                             pageBuilder:
@@ -793,7 +795,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                     bottom: 0,
                     child: IgnorePointer(
                       child: AnimatedOpacity(
-                        opacity: (_navAtRoot ||
+                        opacity:
+                            (_navAtRoot ||
                                 (song != null &&
                                     barStyle == MusicBarStyle.bare))
                             ? 1.0
@@ -897,7 +900,11 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                         ),
                                       );
                                     },
-                                    child: _navbar(rootItem, navTabs, navbarStyle),
+                                    child: _navbar(
+                                      rootItem,
+                                      navTabs,
+                                      navbarStyle,
+                                    ),
                                   ),
                                 ),
                               ),

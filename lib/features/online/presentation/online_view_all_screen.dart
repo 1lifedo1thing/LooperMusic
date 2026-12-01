@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
-import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/library/presentation/widgets/songs/song_tile.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
+import 'package:looper_player/ui/widgets/collection_detail/collection_hero.dart';
 import 'package:looper_player/ui/widgets/collection_detail/collection_pinned_bar.dart';
+import 'package:looper_player/ui/widgets/common/home_design_kit.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -257,9 +258,9 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                     Text(
                       widget.title,
                       key: _titleKey,
-                      style: AppFonts.jostStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
+                      style: homeDisplay(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
@@ -270,26 +271,26 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                           : (_songs.isNotEmpty
                                 ? '$totalCount ${l10n.songs.toLowerCase()}'
                                 : '$totalCount ${l10n.albums.toLowerCase()}'),
-                      style: AppFonts.jostStyle(
-                        fontSize: 13,
-                        color: Colors.white38,
-                      ),
+                      style: homeCardSub(),
                     ),
                     if (_songs.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Row(
                         children: [
-                          FilledButton.icon(
-                            onPressed: () {
+                          HeroPillButton(
+                            icon: Icons.play_arrow_rounded,
+                            label: l10n.playAll,
+                            onTap: () {
                               AppHaptics.light();
                               playOnlineSongs(ref, _songs, 0);
                             },
-                            icon: const Icon(LucideIcons.play, size: 18),
-                            label: Text(l10n.playAll),
                           ),
                           const SizedBox(width: 12),
-                          OutlinedButton.icon(
-                            onPressed: () {
+                          HeroRoundButton(
+                            icon: LucideIcons.shuffle,
+                            size: 48,
+                            semanticLabel: l10n.shuffleTitle,
+                            onTap: () {
                               AppHaptics.light();
                               final shuffled = List<OnlineSong>.from(_songs)
                                 ..shuffle();
@@ -297,8 +298,6 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                                 for (final s in shuffled) s.toSong(),
                               ], initialIndex: 0);
                             },
-                            icon: const Icon(LucideIcons.shuffle, size: 18),
-                            label: Text(l10n.shuffleTitle),
                           ),
                         ],
                       ),
@@ -427,11 +426,7 @@ class _GridCollectionCard extends StatelessWidget {
             collection.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppFonts.jostStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+            style: homeCardTitle(size: 15),
           ),
           if (collection.subtitle != null &&
               collection.subtitle!.isNotEmpty) ...[
@@ -440,10 +435,7 @@ class _GridCollectionCard extends StatelessWidget {
               collection.subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppFonts.jostStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 12,
-              ),
+              style: homeCardSub(size: 13),
             ),
           ],
         ],
@@ -489,11 +481,7 @@ class _GridArtistCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppFonts.jostStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: homeCardTitle(size: 14),
           ),
           if (artist.subtitle != null && artist.subtitle!.isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -502,10 +490,7 @@ class _GridArtistCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppFonts.jostStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: 11,
-              ),
+              style: homeCardSub(size: 12),
             ),
           ],
         ],

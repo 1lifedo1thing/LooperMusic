@@ -1,3 +1,4 @@
+import 'package:looper_player/core/services/orientation_policy.dart';
 import 'package:looper_player/ui/widgets/common/player_scale.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
@@ -96,6 +97,8 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
       _delayCompleted = true;
       return;
     }
+    _rotates = true;
+    OrientationPolicy.lyricsShown();
     WidgetsBinding.instance.addObserver(this);
     _enableWakelock();
 
@@ -183,8 +186,12 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => _finishPendingClose());
   }
 
+  /// Counted in [OrientationPolicy] (not for a style picker preview).
+  bool _rotates = false;
+
   @override
   void dispose() {
+    if (_rotates) OrientationPolicy.lyricsHidden();
     WidgetsBinding.instance.removeObserver(this);
     _delayTimer?.cancel();
     _hideTimer?.cancel();
@@ -458,8 +465,9 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
     // The cover's corners echo the Now Playing style's artwork.
     final BorderRadius artRadius = switch (style) {
       PlayerLayoutStyle.arc => BorderRadius.circular(10.s),
-      PlayerLayoutStyle.linear => BorderRadius.circular(7.s),
-      PlayerLayoutStyle.card => BorderRadius.circular(5.s),
+      PlayerLayoutStyle.card ||
+      PlayerLayoutStyle.studio => BorderRadius.circular(5.s),
+      PlayerLayoutStyle.vista => BorderRadius.zero,
       PlayerLayoutStyle.disc => BorderRadius.circular(28.s),
       PlayerLayoutStyle.asymmetric => BorderRadius.circular(12.s),
       PlayerLayoutStyle.fullbleed => BorderRadius.circular(7.s),
@@ -599,10 +607,19 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
         lyricsStyle != LyricsScreenStyle.classic &&
         lyricsStyle != LyricsScreenStyle.arc;
     final bool isCompactHeight = Responsive.isShort(MediaQuery.sizeOf(context));
+    final landscapeLayout = ref.watch(lyricsLandscapeLayoutProvider);
+    final bool hideLandscapeControls =
+        isCompactHeight && landscapeLayout == LyricsLandscapeLayout.lyricsOnly;
     final bool isSideLandscape =
-        isCompactHeight && lyricsStyle.isSideLandscape;
+        isCompactHeight &&
+        lyricsStyle.isSideLandscape &&
+        !hideLandscapeControls;
+    final bool isRightControls =
+        isSideLandscape &&
+        landscapeLayout == LyricsLandscapeLayout.rightControls;
     final bool isBottomLandscape =
-        isCompactHeight && !lyricsStyle.isSideLandscape;
+        isCompactHeight &&
+        (!lyricsStyle.isSideLandscape || hideLandscapeControls);
     final double screenW = MediaQuery.sizeOf(context).width;
     final double bottomControllerHeight = isCompactHeight ? 220.s : 350.s;
     final Widget? customBg = buildLyricsStyledBackground(
@@ -620,11 +637,14 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
             valueListenable: _exiting,
             builder: (context, exiting, child) =>
                 TickerMode(enabled: !exiting, child: child!),
-            child: isSideLandscape
+            child: isSideLandscape || hideLandscapeControls
                 ? LyricsEntrance(
                     child: RepaintBoundary(
-                      child: LyricsView(
-                        previewStyle: widget.previewStyle,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding ?? 0,
+                        ),
+                        child: LyricsView(previewStyle: widget.previewStyle),
                       ),
                     ),
                   )
@@ -638,9 +658,7 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
                           padding: EdgeInsets.symmetric(
                             horizontal: horizontalPadding ?? 0,
                           ),
-                          child: LyricsView(
-                            previewStyle: widget.previewStyle,
-                          ),
+                          child: LyricsView(previewStyle: widget.previewStyle),
                         ),
                       ),
                     ),
@@ -654,11 +672,77 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
       ],
     );
 
+    final Widget sideColumn = SizedBox(
+      width: 290,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (lyricsStyle == LyricsScreenStyle.poster)
+            Expanded(
+              child: buildLyricsStyledHeader(
+                context: context,
+                ref: ref,
+                style: lyricsStyle,
+                song: song,
+                showAlbum: showAlbum,
+                onClose: _close,
+                onOpenMenu: () {
+                  _resetHideTimer();
+                  showLyricsMenuBottomSheet(context, ref, song);
+                },
+                onInteract: _resetHideTimer,
+                isLandscape: true,
+              ),
+            )
+          else ...[
+            if (isCustomLyricsStyle)
+              buildLyricsStyledHeader(
+                context: context,
+                ref: ref,
+                style: lyricsStyle,
+                song: song,
+                showAlbum: showAlbum,
+                onClose: _close,
+                onOpenMenu: () {
+                  _resetHideTimer();
+                  showLyricsMenuBottomSheet(context, ref, song);
+                },
+                onInteract: _resetHideTimer,
+                isLandscape: true,
+              )
+            else
+              _buildHeader(context, song, showAlbum, style),
+            const Spacer(),
+            if (isCustomLyricsStyle)
+              buildLyricsStyledControls(
+                context: context,
+                ref: ref,
+                style: lyricsStyle,
+                song: song,
+                bottomPadding: 0,
+                onInteract: _resetHideTimer,
+                onOpenMenu: () {
+                  _resetHideTimer();
+                  showLyricsMenuBottomSheet(context, ref, song);
+                },
+                isLandscape: true,
+              )
+            else
+              LyricsLinearSeekRow(),
+          ],
+        ],
+      ),
+    );
+
     final mainContent = isSideLandscape
         ? Padding(
             padding: lyricsStyle == LyricsScreenStyle.poster
-                ? const EdgeInsets.fromLTRB(0, 0, 24, 16)
-                : const EdgeInsets.fromLTRB(44, 18, 24, 16),
+                ? (isRightControls
+                      ? const EdgeInsets.fromLTRB(24, 0, 0, 16)
+                      : const EdgeInsets.fromLTRB(0, 0, 24, 16))
+                : (isRightControls
+                      ? const EdgeInsets.fromLTRB(24, 18, 44, 16)
+                      : const EdgeInsets.fromLTRB(44, 18, 24, 16)),
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (notification is ScrollUpdateNotification &&
@@ -675,71 +759,17 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
               },
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 290,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (lyricsStyle == LyricsScreenStyle.poster)
-                          Expanded(
-                            child: buildLyricsStyledHeader(
-                              context: context,
-                              ref: ref,
-                              style: lyricsStyle,
-                              song: song,
-                              showAlbum: showAlbum,
-                              onClose: _close,
-                              onOpenMenu: () {
-                                _resetHideTimer();
-                                showLyricsMenuBottomSheet(context, ref, song);
-                              },
-                              onInteract: _resetHideTimer,
-                              isLandscape: true,
-                            ),
-                          )
-                        else ...[
-                          if (isCustomLyricsStyle)
-                            buildLyricsStyledHeader(
-                              context: context,
-                              ref: ref,
-                              style: lyricsStyle,
-                              song: song,
-                              showAlbum: showAlbum,
-                              onClose: _close,
-                              onOpenMenu: () {
-                                _resetHideTimer();
-                                showLyricsMenuBottomSheet(context, ref, song);
-                              },
-                              onInteract: _resetHideTimer,
-                              isLandscape: true,
-                            )
-                          else
-                            _buildHeader(context, song, showAlbum, style),
-                          const Spacer(),
-                          if (isCustomLyricsStyle)
-                            buildLyricsStyledControls(
-                              context: context,
-                              ref: ref,
-                              style: lyricsStyle,
-                              song: song,
-                              bottomPadding: 0,
-                              onInteract: _resetHideTimer,
-                              onOpenMenu: () {
-                                _resetHideTimer();
-                                showLyricsMenuBottomSheet(context, ref, song);
-                              },
-                              isLandscape: true,
-                            )
-                          else
-                            LyricsLinearSeekRow(),
-                        ],
+                children: isRightControls
+                    ? [
+                        Expanded(child: buildLyricsBody()),
+                        const SizedBox(width: 28),
+                        sideColumn,
+                      ]
+                    : [
+                        sideColumn,
+                        const SizedBox(width: 28),
+                        Expanded(child: buildLyricsBody()),
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 28),
-                  Expanded(child: buildLyricsBody()),
-                ],
               ),
             ),
           )
@@ -781,6 +811,7 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
                         },
                         onInteract: _resetHideTimer,
                         isLandscape: isCompactHeight,
+                        compactTopOnly: hideLandscapeControls,
                       ),
                     )
                   else
@@ -884,95 +915,92 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
                         return nowPlayingBackground(context, ref, song, style);
                       }
                       return AnimatedSwitcher(
-                          duration: transitionDuration,
-                          child: showAmbientBg
-                              // Ambient Color Background: the animated gradient in the
-                              // artwork's colors. One stable key so a song change
-                              // cross-fades colors inside it instead of restarting
-                              // the motion.
-                              ? AnimatedPlayerGradient(
-                                  key: const ValueKey('ambient_bg'),
-                                  // Theme colors first, cross-faded to the
-                                  // artwork's once the delay is over.
-                                  artwork: _delayCompleted
-                                      ? artImage(song.artPath!)
-                                      : null,
-                                  darkness: lyricsDarkness,
-                                  // Still unless Animated Gradient is on.
-                                  animate:
-                                      _delayCompleted &&
-                                      settings.animatePlayerGradient,
-                                )
-                              : (showBlurredArtworkBg
-                                    ? RepaintBoundary(
-                                        key: ValueKey(
-                                          'blurred_art_bg_${song.path}',
-                                        ),
-                                        child: Stack(
-                                          children: [
-                                            Positioned.fill(
-                                              child: ImageFiltered(
-                                                imageFilter: ImageFilter.blur(
-                                                  sigmaX:
-                                                      settings.lyricsBlurSigma,
-                                                  sigmaY:
-                                                      settings.lyricsBlurSigma,
+                        duration: transitionDuration,
+                        child: showAmbientBg
+                            // Ambient Color Background: the animated gradient in the
+                            // artwork's colors. One stable key so a song change
+                            // cross-fades colors inside it instead of restarting
+                            // the motion.
+                            ? AnimatedPlayerGradient(
+                                key: const ValueKey('ambient_bg'),
+                                // Theme colors first, cross-faded to the
+                                // artwork's once the delay is over.
+                                artwork: _delayCompleted
+                                    ? artImage(song.artPath!)
+                                    : null,
+                                darkness: lyricsDarkness,
+                                // Still unless Animated Gradient is on.
+                                animate:
+                                    _delayCompleted &&
+                                    settings.animatePlayerGradient,
+                              )
+                            : (showBlurredArtworkBg
+                                  ? RepaintBoundary(
+                                      key: ValueKey(
+                                        'blurred_art_bg_${song.path}',
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          Positioned.fill(
+                                            child: ImageFiltered(
+                                              imageFilter: ImageFilter.blur(
+                                                sigmaX:
+                                                    settings.lyricsBlurSigma,
+                                                sigmaY:
+                                                    settings.lyricsBlurSigma,
+                                              ),
+                                              child: Image(
+                                                image: ResizeImage(
+                                                  artImage(song.artPath!),
+                                                  width: 100,
+                                                  height: 100,
                                                 ),
-                                                child: Image(
-                                                  image: ResizeImage(
-                                                    artImage(song.artPath!),
-                                                    width: 100,
-                                                    height: 100,
-                                                  ),
-                                                  fit: BoxFit.cover,
-                                                  filterQuality:
-                                                      FilterQuality.low,
-                                                  gaplessPlayback: true,
-                                                  errorBuilder: (_, _, _) =>
-                                                      const SizedBox.shrink(),
-                                                ),
+                                                fit: BoxFit.cover,
+                                                filterQuality:
+                                                    FilterQuality.low,
+                                                gaplessPlayback: true,
+                                                errorBuilder: (_, _, _) =>
+                                                    const SizedBox.shrink(),
                                               ),
                                             ),
-                                            Positioned.fill(
-                                              child: Container(
-                                                color: Colors.black.withValues(
-                                                  alpha: lyricsDarkness,
-                                                ),
+                                          ),
+                                          Positioned.fill(
+                                            child: Container(
+                                              color: Colors.black.withValues(
+                                                alpha: lyricsDarkness,
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      )
-                                    : (showAccentGradientBg
-                                          // Same radial accent gradient as the player, with
-                                          // lyricsDarkness as its darkness layer.
-                                          // Moves only when Animated Gradient is
-                                          // on (it used to always animate here).
-                                          ? AnimatedPlayerGradient(
-                                              key: const ValueKey(
-                                                'gradient_bg',
-                                              ),
-                                              darkness: lyricsDarkness,
-                                              animate:
-                                                  _delayCompleted &&
-                                                  settings
-                                                      .animatePlayerGradient,
-                                            )
-                                          : Container(
-                                              key: ValueKey(
-                                                showCardBg
-                                                    ? 'card_bg'
-                                                    : 'static_bg',
-                                              ),
-                                              color: showCardBg
-                                                  ? cardAccentBackgroundColor(
-                                                      settings.accent,
-                                                    )
-                                                  : Theme.of(
-                                                      context,
-                                                    ).colorScheme.surface,
-                                            ))),
-                        );
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : (showAccentGradientBg
+                                        // Same radial accent gradient as the player, with
+                                        // lyricsDarkness as its darkness layer.
+                                        // Moves only when Animated Gradient is
+                                        // on (it used to always animate here).
+                                        ? AnimatedPlayerGradient(
+                                            key: const ValueKey('gradient_bg'),
+                                            darkness: lyricsDarkness,
+                                            animate:
+                                                _delayCompleted &&
+                                                settings.animatePlayerGradient,
+                                          )
+                                        : Container(
+                                            key: ValueKey(
+                                              showCardBg
+                                                  ? 'card_bg'
+                                                  : 'static_bg',
+                                            ),
+                                            color: showCardBg
+                                                ? cardAccentBackgroundColor(
+                                                    settings.accent,
+                                                  )
+                                                : Theme.of(
+                                                    context,
+                                                  ).colorScheme.surface,
+                                          ))),
+                      );
                     },
                   ),
                 ),
@@ -994,370 +1022,433 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
               // Re-sync Pill Button
 
               // Bottom Controller Layer (Includes gradient dark shadow + controls)
-              if (!isSideLandscape)
+              if (!isSideLandscape && !hideLandscapeControls)
                 Theme(
                   data: foregroundTheme,
-                child: Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: AnimatedSlide(
-                    offset: _showController ? Offset.zero : const Offset(0, 1),
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeInOutCubic,
-                    child: AnimatedOpacity(
-                      opacity: _showController ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      child: IgnorePointer(
-                        ignoring: !_showController,
-                        child: Container(
-                          height: bottomControllerHeight,
-                          // Following the player: no dark band, the lyrics
-                          // fade out instead (_fadeUnderControls).
-                          decoration: isCustomLyricsStyle
-                              ? null
-                              : (!settings.lyricsOwnBackground
-                                    ? null
-                                    : BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.transparent,
-                                            Colors.black.withValues(
-                                              alpha: 0.90,
-                                            ),
-                                            Colors.black,
-                                          ],
-                                          stops: const [0.0, 0.34, 0.60],
-                                        ),
-                                      )),
-                          padding: isCustomLyricsStyle
-                              ? EdgeInsets.zero
-                              : EdgeInsets.only(
-                                  left: 24.s,
-                                  right: 24.s,
-                                  bottom: _navBarInset + 24.s,
-                                ),
-                          child: isCustomLyricsStyle
-                              ? Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: buildLyricsStyledControls(
-                                    context: context,
-                                    ref: ref,
-                                    style: lyricsStyle,
-                                    song: song,
-                                    bottomPadding: _navBarInset,
-                                    isLandscape: isCompactHeight,
-                                    onInteract: _resetHideTimer,
-                                    onOpenMenu: () {
-                                      _resetHideTimer();
-                                      showLyricsMenuBottomSheet(
-                                        context,
-                                        ref,
-                                        song,
-                                      );
-                                    },
-                                  ),
-                                )
-                              : Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (style == PlayerLayoutStyle.arc)
-                                LyricsArcControls(onInteract: _resetHideTimer)
-                              else if (style != PlayerLayoutStyle.classic)
-                                Listener(
-                                  onPointerDown: (_) => _resetHideTimer(),
-                                  child: const LyricsLinearSeekRow(),
-                                )
-                              else
-                                // ExpressiveSlider Seek Bar (from android_expanded_player.dart)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Consumer(
-                                    builder: (context, ref, child) {
-                                      final currentPosition = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.position,
-                                        ),
-                                      );
-                                      final duration = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.duration,
-                                        ),
-                                      );
-                                      final isPlaying = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.isPlaying,
-                                        ),
-                                      );
-                                      final buffer = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.buffer,
-                                        ),
-                                      );
-                                      final isStreaming = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.isStreaming,
-                                        ),
-                                      );
-                                      return Hero(
-                                        tag: 'player_seek_bar',
-                                        child: Material(
-                                          type: MaterialType.transparency,
-                                          child: ExpressiveSlider(
-                                            position: currentPosition,
-                                            duration: duration,
-                                            isPlaying: isPlaying,
-                                            buffer: buffer,
-                                            isStreaming: isStreaming,
-                                            onSeek: (pos) {
-                                              _resetHideTimer();
-                                              ref
-                                                  .read(
-                                                    playbackProvider.notifier,
-                                                  )
-                                                  .seek(pos);
-                                            },
-                                            onSeekStart: () {
-                                              _resetHideTimer();
-                                              ref
-                                                  .read(
-                                                    playbackProvider.notifier,
-                                                  )
-                                                  .startScrubbing();
-                                            },
-                                            onSeekEnd: () {
-                                              _resetHideTimer();
-                                              ref
-                                                  .read(
-                                                    playbackProvider.notifier,
-                                                  )
-                                                  .stopScrubbing();
-                                            },
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                                .withValues(alpha: 0.9),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-
-                              if (style != PlayerLayoutStyle.arc)
-                                SizedBox(height: isCompactHeight ? 6 : 12),
-
-                              // Playback Controls Row matching android_expanded_player.dart exactly
-                              if (style != PlayerLayoutStyle.arc)
-                                Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 0,
-                                    vertical: isCompactHeight ? 4 : 14,
-                                  ),
-                                  child: Consumer(
-                                    builder: (context, ref, child) {
-                                      final isPlaying = ref.watch(
-                                        playbackProvider.select(
-                                          (s) => s.isPlaying,
-                                        ),
-                                      );
-                                      // Portrait-tuned 80dp buttons, unchanged
-                                      // there; on a short window the outer
-                                      // controller container is already shrunk
-                                      // (see bottomControllerHeight above) but
-                                      // these stayed fixed, leaving almost no
-                                      // margin before the seek bar + this row +
-                                      // safe-area padding overflowed it.
-                                      final double transportButtonHeight =
-                                          isCompactHeight ? 56.0 : 80.0;
-                                      return BackdropGroup(
-                                        child: Row(
-                                          children: [
-                                            // Previous
-                                            PremiumSection(
-                                              heroTag: 'player_prev_btn',
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                    topLeft: Radius.circular(
-                                                      40,
-                                                    ),
-                                                    bottomLeft: Radius.circular(
-                                                      40,
-                                                    ),
-                                                    topRight: Radius.circular(
-                                                      12,
-                                                    ),
-                                                    bottomRight:
-                                                        Radius.circular(12),
-                                                  ),
-                                              height: transportButtonHeight,
-                                              showShadow: false,
-                                              useBlur:
-                                                  settings.enableDynamicTheming,
-                                              forceNoBlur: true,
-                                              backgroundColor: Colors.white
-                                                  .withOpacity(0.04),
-                                              showBorder: false,
-                                              onTap: () {
-                                                _resetHideTimer();
-                                                AppHaptics.light();
-                                                _prevTapPulse.value++;
-                                                ref
-                                                    .read(
-                                                      playbackProvider.notifier,
-                                                    )
-                                                    .skipPrevious();
-                                              },
-                                              child: ValueListenableBuilder<int>(
-                                                valueListenable: _prevTapPulse,
-                                                builder: (context, tick, child) {
-                                                  return AnimatedTransportIcon(
-                                                    asset: AppIcons.prev,
-                                                    color: Colors.white,
-                                                    size: AppIcons
-                                                        .expandedPlayerMainControl
-                                                        .s,
-                                                    triggerKey: tick,
-                                                  );
-                                                },
+                  child: Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: AnimatedSlide(
+                      offset: _showController
+                          ? Offset.zero
+                          : const Offset(0, 1),
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeInOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: _showController ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                        child: IgnorePointer(
+                          ignoring: !_showController,
+                          child: Container(
+                            height: bottomControllerHeight,
+                            // Following the player: no dark band, the lyrics
+                            // fade out instead (_fadeUnderControls).
+                            decoration: isCustomLyricsStyle
+                                ? null
+                                : (!settings.lyricsOwnBackground
+                                      ? null
+                                      : BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black.withValues(
+                                                alpha: 0.90,
                                               ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            // Play/Pause
-                                            PremiumSection(
-                                              heroTag: 'player_play_pause_btn',
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              height: transportButtonHeight,
-                                              showBorder: false,
-                                              showShadow: false,
-                                              useBlur:
-                                                  settings.enableDynamicTheming,
-                                              forceNoBlur: true,
-                                              backgroundColor: isPlaying
-                                                  ? Colors.white.withOpacity(
-                                                      0.04,
-                                                    )
-                                                  : Theme.of(context)
+                                              Colors.black,
+                                            ],
+                                            stops: const [0.0, 0.34, 0.60],
+                                          ),
+                                        )),
+                            padding: isCustomLyricsStyle
+                                ? EdgeInsets.zero
+                                : EdgeInsets.only(
+                                    left: 24.s,
+                                    right: 24.s,
+                                    bottom: _navBarInset + 24.s,
+                                  ),
+                            child: isCustomLyricsStyle
+                                ? Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: buildLyricsStyledControls(
+                                      context: context,
+                                      ref: ref,
+                                      style: lyricsStyle,
+                                      song: song,
+                                      bottomPadding: _navBarInset,
+                                      isLandscape: isCompactHeight,
+                                      onInteract: _resetHideTimer,
+                                      onOpenMenu: () {
+                                        _resetHideTimer();
+                                        showLyricsMenuBottomSheet(
+                                          context,
+                                          ref,
+                                          song,
+                                        );
+                                      },
+                                    ),
+                                  )
+                                : Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (style == PlayerLayoutStyle.arc)
+                                        LyricsArcControls(
+                                          onInteract: _resetHideTimer,
+                                        )
+                                      else if (style !=
+                                          PlayerLayoutStyle.classic)
+                                        Listener(
+                                          onPointerDown: (_) =>
+                                              _resetHideTimer(),
+                                          child: const LyricsLinearSeekRow(),
+                                        )
+                                      else
+                                        // ExpressiveSlider Seek Bar (from android_expanded_player.dart)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          child: Consumer(
+                                            builder: (context, ref, child) {
+                                              final currentPosition = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.position,
+                                                ),
+                                              );
+                                              final duration = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.duration,
+                                                ),
+                                              );
+                                              final isPlaying = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.isPlaying,
+                                                ),
+                                              );
+                                              final buffer = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.buffer,
+                                                ),
+                                              );
+                                              final isStreaming = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.isStreaming,
+                                                ),
+                                              );
+                                              return Hero(
+                                                tag: 'player_seek_bar',
+                                                child: Material(
+                                                  type:
+                                                      MaterialType.transparency,
+                                                  child: ExpressiveSlider(
+                                                    position: currentPosition,
+                                                    duration: duration,
+                                                    isPlaying: isPlaying,
+                                                    buffer: buffer,
+                                                    isStreaming: isStreaming,
+                                                    onSeek: (pos) {
+                                                      _resetHideTimer();
+                                                      ref
+                                                          .read(
+                                                            playbackProvider
+                                                                .notifier,
+                                                          )
+                                                          .seek(pos);
+                                                    },
+                                                    onSeekStart: () {
+                                                      _resetHideTimer();
+                                                      ref
+                                                          .read(
+                                                            playbackProvider
+                                                                .notifier,
+                                                          )
+                                                          .startScrubbing();
+                                                    },
+                                                    onSeekEnd: () {
+                                                      _resetHideTimer();
+                                                      ref
+                                                          .read(
+                                                            playbackProvider
+                                                                .notifier,
+                                                          )
+                                                          .stopScrubbing();
+                                                    },
+                                                    color: Theme.of(context)
                                                         .colorScheme
                                                         .primary
                                                         .withValues(alpha: 0.9),
-                                              onTap: () {
-                                                _resetHideTimer();
-                                                AppHaptics.medium();
-                                                ref
-                                                    .read(
-                                                      playbackProvider.notifier,
-                                                    )
-                                                    .togglePlay();
-                                              },
-                                              child: AnimatedScale(
-                                                scale: 1.1,
-                                                duration: const Duration(
-                                                  milliseconds: 300,
-                                                ),
-                                                curve: Curves.easeOutBack,
-                                                child: AnimatedPlayPauseIcon(
-                                                  isPlaying: isPlaying,
-                                                  // Dark on the accent while paused,
-                                                  // as on the player screen (the two
-                                                  // share a hero).
-                                                  color: isPlaying
-                                                      ? Colors.white
-                                                      : HSLColor.fromColor(
-                                                              Theme.of(context)
-                                                                  .colorScheme
-                                                                  .primary,
-                                                            )
-                                                            .withLightness(0.15)
-                                                            .toColor(),
-                                                  size: AppIcons
-                                                      .expandedPlayerPlayPauseIcon
-                                                      .s,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            // Next
-                                            PremiumSection(
-                                              heroTag: 'player_next_btn',
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                    topLeft: Radius.circular(
-                                                      12,
-                                                    ),
-                                                    bottomLeft: Radius.circular(
-                                                      12,
-                                                    ),
-                                                    topRight: Radius.circular(
-                                                      40,
-                                                    ),
-                                                    bottomRight:
-                                                        Radius.circular(40),
                                                   ),
-                                              height: transportButtonHeight,
-                                              useBlur:
-                                                  settings.enableDynamicTheming,
-                                              showShadow: false,
-                                              backgroundColor: Colors.white
-                                                  .withOpacity(0.04),
-                                              showBorder: false,
-                                              forceNoBlur: true,
-                                              onTap: () {
-                                                _resetHideTimer();
-                                                AppHaptics.light();
-                                                _nextTapPulse.value++;
-                                                ref
-                                                    .read(
-                                                      playbackProvider.notifier,
-                                                    )
-                                                    .skipNext();
-                                              },
-                                              child: ValueListenableBuilder<int>(
-                                                valueListenable: _nextTapPulse,
-                                                builder: (context, tick, child) {
-                                                  return AnimatedTransportIcon(
-                                                    asset: AppIcons.next,
-                                                    color: Colors.white,
-                                                    size: AppIcons
-                                                        .expandedPlayerMainControl
-                                                        .s,
-                                                    triggerKey: tick,
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                          ],
+                                                ),
+                                              );
+                                            },
+                                          ),
                                         ),
-                                      );
-                                    },
+
+                                      if (style != PlayerLayoutStyle.arc)
+                                        SizedBox(
+                                          height: isCompactHeight ? 6 : 12,
+                                        ),
+
+                                      // Playback Controls Row matching android_expanded_player.dart exactly
+                                      if (style != PlayerLayoutStyle.arc)
+                                        Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 0,
+                                            vertical: isCompactHeight ? 4 : 14,
+                                          ),
+                                          child: Consumer(
+                                            builder: (context, ref, child) {
+                                              final isPlaying = ref.watch(
+                                                playbackProvider.select(
+                                                  (s) => s.isPlaying,
+                                                ),
+                                              );
+                                              // Portrait-tuned 80dp buttons, unchanged
+                                              // there; on a short window the outer
+                                              // controller container is already shrunk
+                                              // (see bottomControllerHeight above) but
+                                              // these stayed fixed, leaving almost no
+                                              // margin before the seek bar + this row +
+                                              // safe-area padding overflowed it.
+                                              final double
+                                              transportButtonHeight =
+                                                  isCompactHeight ? 56.0 : 80.0;
+                                              return BackdropGroup(
+                                                child: Row(
+                                                  children: [
+                                                    // Previous
+                                                    PremiumSection(
+                                                      heroTag:
+                                                          'player_prev_btn',
+                                                      borderRadius:
+                                                          const BorderRadius.only(
+                                                            topLeft:
+                                                                Radius.circular(
+                                                                  40,
+                                                                ),
+                                                            bottomLeft:
+                                                                Radius.circular(
+                                                                  40,
+                                                                ),
+                                                            topRight:
+                                                                Radius.circular(
+                                                                  12,
+                                                                ),
+                                                            bottomRight:
+                                                                Radius.circular(
+                                                                  12,
+                                                                ),
+                                                          ),
+                                                      height:
+                                                          transportButtonHeight,
+                                                      showShadow: false,
+                                                      useBlur: settings
+                                                          .enableDynamicTheming,
+                                                      forceNoBlur: true,
+                                                      backgroundColor: Colors
+                                                          .white
+                                                          .withOpacity(0.04),
+                                                      showBorder: false,
+                                                      onTap: () {
+                                                        _resetHideTimer();
+                                                        AppHaptics.light();
+                                                        _prevTapPulse.value++;
+                                                        ref
+                                                            .read(
+                                                              playbackProvider
+                                                                  .notifier,
+                                                            )
+                                                            .skipPrevious();
+                                                      },
+                                                      child: ValueListenableBuilder<int>(
+                                                        valueListenable:
+                                                            _prevTapPulse,
+                                                        builder:
+                                                            (
+                                                              context,
+                                                              tick,
+                                                              child,
+                                                            ) {
+                                                              return AnimatedTransportIcon(
+                                                                asset: AppIcons
+                                                                    .prev,
+                                                                color: Colors
+                                                                    .white,
+                                                                size: AppIcons
+                                                                    .expandedPlayerMainControl
+                                                                    .s,
+                                                                triggerKey:
+                                                                    tick,
+                                                              );
+                                                            },
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    // Play/Pause
+                                                    PremiumSection(
+                                                      heroTag:
+                                                          'player_play_pause_btn',
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            12,
+                                                          ),
+                                                      height:
+                                                          transportButtonHeight,
+                                                      showBorder: false,
+                                                      showShadow: false,
+                                                      useBlur: settings
+                                                          .enableDynamicTheming,
+                                                      forceNoBlur: true,
+                                                      backgroundColor: isPlaying
+                                                          ? Colors.white
+                                                                .withOpacity(
+                                                                  0.04,
+                                                                )
+                                                          : Theme.of(context)
+                                                                .colorScheme
+                                                                .primary
+                                                                .withValues(
+                                                                  alpha: 0.9,
+                                                                ),
+                                                      onTap: () {
+                                                        _resetHideTimer();
+                                                        AppHaptics.medium();
+                                                        ref
+                                                            .read(
+                                                              playbackProvider
+                                                                  .notifier,
+                                                            )
+                                                            .togglePlay();
+                                                      },
+                                                      child: AnimatedScale(
+                                                        scale: 1.1,
+                                                        duration:
+                                                            const Duration(
+                                                              milliseconds: 300,
+                                                            ),
+                                                        curve:
+                                                            Curves.easeOutBack,
+                                                        child: AnimatedPlayPauseIcon(
+                                                          isPlaying: isPlaying,
+                                                          // Dark on the accent while paused,
+                                                          // as on the player screen (the two
+                                                          // share a hero).
+                                                          color: isPlaying
+                                                              ? Colors.white
+                                                              : HSLColor.fromColor(
+                                                                      Theme.of(
+                                                                        context,
+                                                                      ).colorScheme.primary,
+                                                                    )
+                                                                    .withLightness(
+                                                                      0.15,
+                                                                    )
+                                                                    .toColor(),
+                                                          size: AppIcons
+                                                              .expandedPlayerPlayPauseIcon
+                                                              .s,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    // Next
+                                                    PremiumSection(
+                                                      heroTag:
+                                                          'player_next_btn',
+                                                      borderRadius:
+                                                          const BorderRadius.only(
+                                                            topLeft:
+                                                                Radius.circular(
+                                                                  12,
+                                                                ),
+                                                            bottomLeft:
+                                                                Radius.circular(
+                                                                  12,
+                                                                ),
+                                                            topRight:
+                                                                Radius.circular(
+                                                                  40,
+                                                                ),
+                                                            bottomRight:
+                                                                Radius.circular(
+                                                                  40,
+                                                                ),
+                                                          ),
+                                                      height:
+                                                          transportButtonHeight,
+                                                      useBlur: settings
+                                                          .enableDynamicTheming,
+                                                      showShadow: false,
+                                                      backgroundColor: Colors
+                                                          .white
+                                                          .withOpacity(0.04),
+                                                      showBorder: false,
+                                                      forceNoBlur: true,
+                                                      onTap: () {
+                                                        _resetHideTimer();
+                                                        AppHaptics.light();
+                                                        _nextTapPulse.value++;
+                                                        ref
+                                                            .read(
+                                                              playbackProvider
+                                                                  .notifier,
+                                                            )
+                                                            .skipNext();
+                                                      },
+                                                      child: ValueListenableBuilder<int>(
+                                                        valueListenable:
+                                                            _nextTapPulse,
+                                                        builder:
+                                                            (
+                                                              context,
+                                                              tick,
+                                                              child,
+                                                            ) {
+                                                              return AnimatedTransportIcon(
+                                                                asset: AppIcons
+                                                                    .next,
+                                                                color: Colors
+                                                                    .white,
+                                                                size: AppIcons
+                                                                    .expandedPlayerMainControl
+                                                                    .s,
+                                                                triggerKey:
+                                                                    tick,
+                                                              );
+                                                            },
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                ),
-                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
               AnimatedPositioned(
-                bottom: isSideLandscape
+                bottom: isSideLandscape || hideLandscapeControls
                     ? 20.0
                     : (_showController ? bottomControllerHeight - 50.s : 50.s),
-                left: isSideLandscape ? null : 0,
-                right: isSideLandscape ? 24.0 : 0,
+                left: isSideLandscape ? (isRightControls ? 24.0 : null) : 0,
+                right: isSideLandscape ? (isRightControls ? null : 24.0) : 0,
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeInOutCubic,
                 child: Align(
                   alignment: isSideLandscape
-                      ? Alignment.centerRight
+                      ? (isRightControls
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight)
                       : Alignment.center,
                   child: AnimatedOpacity(
                     opacity: showResync ? 1.0 : 0.0,

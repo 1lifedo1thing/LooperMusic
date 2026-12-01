@@ -26,6 +26,7 @@ class OnlineSettings {
     this.downloadQuality = OnlineQuality.high,
     this.contentRegion,
     this.contentLanguage,
+    this.useAccount = true,
   });
 
   /// Master switch: off hides every online surface ("local only").
@@ -60,6 +61,10 @@ class OnlineSettings {
   /// Content language code (null = Auto from app).
   final String? contentLanguage;
 
+  /// Send the signed-in account with online requests. Off = anonymous, as
+  /// before signing in; the session stays saved.
+  final bool useAccount;
+
   OnlineSettings copyWith({
     bool? enabled,
     bool? disclaimerAccepted,
@@ -75,6 +80,7 @@ class OnlineSettings {
     OnlineQuality? downloadQuality,
     String? Function()? contentRegion,
     String? Function()? contentLanguage,
+    bool? useAccount,
   }) => OnlineSettings(
     enabled: enabled ?? this.enabled,
     disclaimerAccepted: disclaimerAccepted ?? this.disclaimerAccepted,
@@ -92,6 +98,7 @@ class OnlineSettings {
     contentLanguage: contentLanguage != null
         ? contentLanguage()
         : this.contentLanguage,
+    useAccount: useAccount ?? this.useAccount,
   );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +116,7 @@ class OnlineSettings {
     'downloadQuality': downloadQuality.name,
     if (contentRegion != null) 'contentRegion': contentRegion,
     if (contentLanguage != null) 'contentLanguage': contentLanguage,
+    'useAccount': useAccount,
   };
 
   static OnlineQuality _q(Object? v, OnlineQuality d) =>
@@ -135,6 +143,7 @@ class OnlineSettings {
     downloadQuality: _q(j['downloadQuality'], OnlineQuality.high),
     contentRegion: _validateRegion(j['contentRegion']),
     contentLanguage: j['contentLanguage'] as String?,
+    useAccount: j['useAccount'] as bool? ?? true,
   );
 }
 
@@ -168,6 +177,13 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
   Future<void> update(OnlineSettings Function(OnlineSettings) change) async {
     state = current = change(state);
     await LocalJsonStore.write(_key, state.toJson());
+  }
+
+  /// Account on/off for online requests; the cached home feed was built
+  /// for the other mode, so it is dropped.
+  Future<void> setUseAccount(bool on) async {
+    await update((s) => s.copyWith(useAccount: on));
+    await LocalJsonStore.delete('online_home_v1');
   }
 
   /// Sets content region with validation, clearing home cache and resetting visitor (Doc 21 §3.2).

@@ -46,8 +46,9 @@ class AuthNotifier extends Notifier<AuthState> {
       await ref
           .read(tasteProvider.notifier)
           .mergeAccountTaste(artists: artists);
-      TasteProfileStore.invalidate();
     }
+    // History, likes and albums feed the profile too, artists or not.
+    TasteProfileStore.invalidate();
   }
 
   /// Engine A: pick a GmsCore account and get a one-time web sign-in link
@@ -75,6 +76,9 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Engine B: cookies from the login WebView or a pasted header.
   Future<void> saveWebSession(AuthSession session) => _verify(session);
+
+  /// The account was switched back on for online requests: pull its data.
+  Future<void> resync() => _syncAccountData(force: true);
 
   /// Saves [session] only when YouTube answers as that account.
   Future<void> _verify(AuthSession session) async {

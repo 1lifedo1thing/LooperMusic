@@ -1,3 +1,4 @@
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
@@ -467,6 +468,10 @@ class Library extends _$Library {
   Future<void> toggleFavorite(Song song) async {
     final newFavorite = !song.isFavorite;
     song.isFavorite = newFavorite;
+    final videoId = song.videoId;
+    if (song.isOnline && videoId != null) {
+      unawaited(YtmActivity.like(videoId, newFavorite));
+    }
 
     try {
       if (song.isRemote) {
@@ -500,6 +505,12 @@ class Library extends _$Library {
   /// favorite states.
   Future<void> setFavorite(List<Song> songs, bool value) async {
     if (songs.isEmpty) return;
+    for (final s in songs) {
+      final videoId = s.videoId;
+      if (s.isOnline && videoId != null && s.isFavorite != value) {
+        unawaited(YtmActivity.like(videoId, value));
+      }
+    }
     await OnlinePlayback.persist(songs);
     await DbService.isar.writeTxn(() async {
       final ids = songs.map((s) => s.id).toList();

@@ -877,7 +877,10 @@ final onlineSuggestionsProvider = FutureProvider.autoDispose
 final isOnlineConnectedProvider = Provider<bool>((ref) {
   final active = ref.watch(onlineActiveProvider);
   final auth = ref.watch(authProvider);
-  return active && auth.status == AuthStatus.signedIn;
+  final useAccount = ref.watch(
+    onlineSettingsProvider.select((s) => s.useAccount),
+  );
+  return active && useAccount && auth.status == AuthStatus.signedIn;
 });
 
 /// Revision counter bumped whenever account data sync writes new cache entries.

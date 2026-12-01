@@ -341,12 +341,17 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         _disposeCurrentController();
         return;
       }
-      // Play from the cached file so the loop never stalls on the network;
-      // the still art shows meanwhile. Streams only if the download fails.
+      // Play from the cached file so the loop never stalls on the network.
+      // A first play streams instead when the file isn't there within 3 s
+      // (the download goes on for next time): waiting for the whole video
+      // left the still cover up until the song was played again.
       _disposeCurrentController();
       _activeSource = source;
       playFrom =
-          await AnimatedArtworkService.instance.localFileFor(source) ?? source;
+          await AnimatedArtworkService.instance
+              .localFileFor(source)
+              .timeout(const Duration(seconds: 3), onTimeout: () => null) ??
+          source;
       if (!mounted || widget.mediaSource != source) return;
     }
     final isLocal = !playFrom.startsWith('http');
@@ -369,6 +374,7 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         headers: youtube == null ? const {} : {'User-Agent': youtube.userAgent},
       );
 
+      if (controller == null) _markFailed(source, youtube);
       if (!mounted ||
           _activeSource != playFrom ||
           _heldSource != null ||
@@ -408,8 +414,15 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         });
       }
     } catch (_) {
+      _markFailed(source, youtube);
       _disposeCurrentController();
     }
+  }
+
+  // An Apple video that will not load: let the song fall back to YouTube.
+  void _markFailed(String source, YoutubeArtworkVideo? youtube) {
+    if (youtube != null || !mounted) return;
+    ref.read(failedMotionArtworkProvider.notifier).add(source);
   }
 
   void _videoListener() {

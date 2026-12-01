@@ -792,7 +792,8 @@ class _HeaderRow extends ConsumerWidget {
         // The classic navbar has no Search tab: Search opens from here.
         if (ref.watch(
           settingsProvider.select(
-            (s) => NavbarStyle.fromSetting(s.navbarStyle) == NavbarStyle.classic,
+            (s) =>
+                NavbarStyle.fromSetting(s.navbarStyle) == NavbarStyle.classic,
           ),
         )) ...[
           HomeRoundButton(

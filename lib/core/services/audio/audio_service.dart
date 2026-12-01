@@ -233,6 +233,8 @@ class AudioService {
         autoApplyPlaylistNavigation: false,
         actions: _sessionActions,
         interruptionPolicy: _interruptionPolicy,
+        // "Manage Audio Focus" off: never take focus, play along with others.
+        mixWithOthers: _interruptionPolicy == InterruptionPolicy.keepPlaying,
       ),
     );
   }
@@ -470,6 +472,7 @@ class AudioService {
           // Read now, not before the artwork loaded: a policy change may
           // have landed meanwhile.
           interruptionPolicy: _interruptionPolicy,
+          mixWithOthers: _interruptionPolicy == InterruptionPolicy.keepPlaying,
         ),
       );
       if (generation == _mediaMetadataGeneration) {
@@ -527,7 +530,8 @@ class AudioService {
         encodeHeaderFields(headers),
       );
     } catch (_) {}
-    final safePath = logPath ??
+    final safePath =
+        logPath ??
         ((path.startsWith('http://') || path.startsWith('https://'))
             ? () {
                 final u = Uri.tryParse(path);

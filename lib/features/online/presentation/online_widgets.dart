@@ -359,17 +359,30 @@ class OnlineCollectionCard extends StatelessWidget {
 }
 
 class OnlineSectionTitle extends StatelessWidget {
-  const OnlineSectionTitle(this.title, {super.key, this.trailing, this.name});
+  const OnlineSectionTitle(
+    this.title, {
+    super.key,
+    this.trailing,
+    this.name,
+    this.label,
+  });
   final String title;
   final Widget? trailing;
+
+  /// The grey line over [title], when the title has none of its own
+  /// (search's "Matching / Songs").
+  final String? label;
 
   /// The artist or song the title is about; it becomes the big title.
   final String? name;
 
   @override
   Widget build(BuildContext context) {
-    final (label, main) = splitShelfTitle(title, name: name);
-    return HomeSectionHeader(title: main, label: label, trailing: trailing);
+    if (label != null) {
+      return HomeSectionHeader(title: title, label: label, trailing: trailing);
+    }
+    final (split, main) = splitShelfTitle(title, name: name);
+    return HomeSectionHeader(title: main, label: split, trailing: trailing);
   }
 }
 
@@ -745,7 +758,7 @@ class _MultiRowTrackShelf extends ConsumerWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            physics: CardSnapPhysics(extent: columnWidth + 12),
+            physics: CardSnapPhysics(extent: columnWidth),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: math.min(6, columnCount),
             itemBuilder: (context, colIndex) {
@@ -975,6 +988,8 @@ class _GenreGridShelf extends StatelessWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
+            // 170px item + its 12px gap.
+            physics: const CardSnapPhysics(extent: 182),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: math.min(10, colCount),
             itemBuilder: (context, colIndex) {
@@ -1115,13 +1130,14 @@ class _ArtistCircleShelf extends StatelessWidget {
             shelfTitle(l10n, shelf),
             name: shelf.args.firstOrNull,
             // The row still ends in a View All circle when there is more.
-            trailing: HomeRowArrows(controller: controller),
+            trailing: HomeRowArrows(controller: controller, extent: 98),
           ),
           SizedBox(
             height: shelfHeight,
             child: ListView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,
+              physics: const CardSnapPhysics(extent: 98),
               padding: const EdgeInsets.symmetric(horizontal: 15),
               itemCount: displayCount + (hasViewAll ? 1 : 0),
               itemBuilder: (context, i) {
@@ -1205,6 +1221,7 @@ class _StandardCardShelf extends StatelessWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
+            physics: const CardSnapPhysics(extent: 148),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: displayCount + (hasViewAll ? 1 : 0),
             itemBuilder: (context, i) {
@@ -1716,13 +1733,14 @@ class _ArtistsForYouRow extends ConsumerWidget {
             children: [
               OnlineSectionTitle(
                 l10n.artistsForYou,
-                trailing: HomeRowArrows(controller: controller),
+                trailing: HomeRowArrows(controller: controller, extent: 98),
               ),
               SizedBox(
                 height: 96,
                 child: ListView.builder(
                   controller: controller,
                   scrollDirection: Axis.horizontal,
+                  physics: const CardSnapPhysics(extent: 98),
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   itemCount: displayCount + (showMore ? 1 : 0),
                   itemBuilder: (context, i) {
@@ -1944,6 +1962,7 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
     height: 200,
     child: ListView.builder(
       scrollDirection: Axis.horizontal,
+      physics: const CardSnapPhysics(extent: 148),
       padding: const EdgeInsets.symmetric(horizontal: 19),
       itemCount: items.length,
       itemBuilder: (_, i) => OnlineCollectionCard(collection: items[i]),
@@ -1985,13 +2004,19 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
             ),
           ),
         if (!widget.songsOnly && s.artists.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.artists)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.artists,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
           SliverToBoxAdapter(child: _cards(s.artists)),
         ],
         if (asSongs.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: OnlineSectionTitle(
               widget.songsOnly ? l10n.onlineMusic : l10n.songs,
+              label: l10n.searchMatchingEyebrow,
             ),
           ),
           SliverList.builder(
@@ -2036,11 +2061,21 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
             ),
         ],
         if (s.albums.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.albums)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.albums,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
           SliverToBoxAdapter(child: _cards(s.albums)),
         ],
         if (s.playlists.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.playlists)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.playlists,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
           SliverToBoxAdapter(child: _cards(s.playlists)),
         ],
       ],

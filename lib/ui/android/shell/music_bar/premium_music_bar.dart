@@ -1,3 +1,4 @@
+import 'package:looper_player/core/services/orientation_policy.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -103,12 +104,15 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   double _miniHorizontalOffset = 0.0;
   double _expandedHorizontalDx = 0.0;
   bool _hapticTriggered = false;
+  // Giggle haptic played for this pull past the open end (once per drag).
+  bool _giggled = false;
   late final AnimationController _miniHorizontalController;
 
   @override
   void initState() {
     super.initState();
     _expandProgress = ref.read(playerExpandProgressProvider);
+    OrientationPolicy.attach(_expandProgress);
     // Unbounded: values past 0..1 are the finger's (or a bounce's) overshoot
     // beyond an end, shown as rubber-band stretch (FluidPlayerGeometry
     // .stretchOf). Everything else only ever sees the clamped progress.
@@ -560,7 +564,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               : PremiumMusicBarState.translucentBarColor)
         : Theme.of(context).colorScheme.surfaceContainer;
     final double customBarSigma = settings.musicBarBlurSigma;
-    final double barBlurSigma = frosted &&
+    final double barBlurSigma =
+        frosted &&
             settings.musicBarBlurIntensity == AppDefaults.musicBarBlurIntensity
         ? PremiumMusicBarState.frostBlurSigma
         : customBarSigma;
@@ -573,42 +578,49 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // window) and handed to the per-frame builder unchanged. Flutter skips
     // rebuilding an identical widget instance, and each of these gets fixed
     // constraints, so a frame of motion is just new paint offsets/opacities.
+    final PlayerLayoutStyle layoutStyle = PlayerLayoutStyle.fromSetting(
+      ref.watch(settingsProvider.select((s) => s.playerStyle)),
+    );
+    // Styled players paint their own background; the same one here fills the
+    // strip the open-end stretch uncovers below them, instead of a flat band.
     final Widget expandedBackground = RepaintBoundary(
-      // Fades between songs and between art and gradient instead of cutting.
-      child: PlayerBackgroundSwitcher(
-        child: () {
-          if (showArtBackground) {
-            return Stack(
-              // Same key across songs: the art crossfades inside itself.
-              key: const ValueKey('art'),
-              fit: StackFit.expand,
-              children: [
-                BlurredBackgroundArt(
-                  song: song,
-                  motion: false,
-                  crossfade: true,
-                ),
-                ColoredBox(
-                  color: Colors.black.withValues(alpha: musicDarkness),
-                ),
-              ],
-            );
-          } else if (settings.enablePlayerGradient) {
-            return SizedBox.expand(
-              key: const ValueKey('gradient'),
-              child: PlayerGradientBackground(
-                darkness: musicDarkness,
-                animated: settings.animatePlayerGradient,
-                followExpandProgress: true,
-              ),
-            );
-          }
-          return ColoredBox(
-            key: const ValueKey('surface'),
-            color: Theme.of(context).colorScheme.surface,
-          );
-        }(),
-      ),
+      child: layoutStyle != PlayerLayoutStyle.classic
+          ? nowPlayingBackground(context, ref, song, layoutStyle)
+          // Fades between songs and between art and gradient instead of cutting.
+          : PlayerBackgroundSwitcher(
+              child: () {
+                if (showArtBackground) {
+                  return Stack(
+                    // Same key across songs: the art crossfades inside itself.
+                    key: const ValueKey('art'),
+                    fit: StackFit.expand,
+                    children: [
+                      BlurredBackgroundArt(
+                        song: song,
+                        motion: false,
+                        crossfade: true,
+                      ),
+                      ColoredBox(
+                        color: Colors.black.withValues(alpha: musicDarkness),
+                      ),
+                    ],
+                  );
+                } else if (settings.enablePlayerGradient) {
+                  return SizedBox.expand(
+                    key: const ValueKey('gradient'),
+                    child: PlayerGradientBackground(
+                      darkness: musicDarkness,
+                      animated: settings.animatePlayerGradient,
+                      followExpandProgress: true,
+                    ),
+                  );
+                }
+                return ColoredBox(
+                  key: const ValueKey('surface'),
+                  color: Theme.of(context).colorScheme.surface,
+                );
+              }(),
+            ),
     );
 
     // Taps on the mini bar only - the expanded player's own buttons handle
@@ -645,9 +657,6 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // after a rotation.
     final bool isLandscape = Responsive.isLandscape(windowSize);
     final bool isCompact = Responsive.isShort(windowSize);
-    final PlayerLayoutStyle layoutStyle = PlayerLayoutStyle.fromSetting(
-      ref.watch(settingsProvider.select((s) => s.playerStyle)),
-    );
     final Rect expandedSlotRect = () {
       final Rect? measured = isLandscape
           ? styledLandscapeArtRect(
@@ -763,6 +772,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
           _accumulatedDy = 0.0;
           _expandedHorizontalDx = 0.0;
           _hapticTriggered = false;
+          _giggled = false;
           _dragController.stop();
           _miniHorizontalController.stop();
         },
@@ -791,8 +801,13 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
           }
 
           if (_dragAxis == _FluidDragAxis.vertical) {
-            final double travel = _geometry(windowSize).travel;
-            _dragController.value -= details.delta.dy / travel;
+            final FluidPlayerGeometry g = _geometry(windowSize);
+            _dragController.value -= details.delta.dy / g.travel;
+            if (!_giggled &&
+                g.stretchOf(_dragController.value) > g.stretchOpenMax * 0.6) {
+              _giggled = true;
+              AppHaptics.giggle();
+            }
           } else if (_dragAxis == _FluidDragAxis.horizontal) {
             final playbackState = ref.read(playbackProvider);
             final queue = playbackState.queue;
@@ -1029,7 +1044,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                 // blur strength rather than an Opacity: a BackdropFilter
                                 // under an Opacity forces an extra offscreen pass.
                                 if (p < kFluidHandoff &&
-                      (barStyle == MusicBarStyle.pill || p > 0.01))
+                                    (barStyle == MusicBarStyle.pill ||
+                                        p > 0.01))
                                   Positioned.fill(
                                     key: const ValueKey('fluid_bg_minimized'),
                                     child: () {
@@ -1126,6 +1142,20 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                     ),
                                   ),
                                 ),
+
+                                // 4b. Easter egg in the strip the open-end stretch
+                                // uncovers under the player.
+                                if (lift > 1.0)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: lift,
+                                    child: _ThanksStrip(
+                                      reveal: lift / geometry.stretchOpenMax,
+                                      height: geometry.stretchOpenMax,
+                                    ),
+                                  ),
 
                                 // 5. Morphing album art (flying/scaling between layouts).
                                 if (morphImage != null && p < kFluidHandoff)
@@ -1363,5 +1393,65 @@ class _RenderCatchShield extends RenderProxyBox {
       return true;
     }
     return super.hitTest(result, position: position);
+  }
+}
+
+/// Hearts and a thank-you line, pinned to the lifted player's bottom edge and
+/// fading in as the pull past the open end grows ([reveal] 0..1).
+class _ThanksStrip extends StatelessWidget {
+  const _ThanksStrip({required this.reveal, required this.height});
+
+  final double reveal;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final double t = ((reveal - 0.2) / 0.6).clamp(0.0, 1.0).toDouble();
+    Widget heart(double size, double delay) {
+      final double h = ((t - delay) / (1 - delay)).clamp(0.0, 1.0).toDouble();
+      return Transform.scale(
+        scale: Curves.easeOutBack.transform(h),
+        child: Icon(
+          Icons.favorite_rounded,
+          size: size,
+          color: const Color(0xFFFF4D6D),
+        ),
+      );
+    }
+
+    return IgnorePointer(
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: height,
+          maxHeight: height,
+          child: Opacity(
+            opacity: t,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [heart(14, 0.3), heart(22, 0.0), heart(14, 0.3)],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.l10n.thanksForUsingLooper,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

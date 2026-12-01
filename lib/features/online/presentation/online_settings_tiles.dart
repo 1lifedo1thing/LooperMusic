@@ -90,7 +90,11 @@ List<Widget> onlineDownloadTiles(WidgetRef ref) =>
     : const [];
 
 /// Animated artwork look (player-screen only), shown under Now Playing.
-List<Widget> animatedArtworkTiles(WidgetRef ref, {bool classic = true}) {
+List<Widget> animatedArtworkTiles(
+  WidgetRef ref, {
+  bool classic = true,
+  bool studio = false,
+}) {
   // Animated artwork is fetched online, so it hides with online music.
   if (!onlineAvailable ||
       !ref.watch(onlineSettingsProvider.select((s) => s.enabled))) {
@@ -104,7 +108,9 @@ List<Widget> animatedArtworkTiles(WidgetRef ref, {bool classic = true}) {
     if (artworkOn) ...[
       const _AnimatedArtworkSourceTile(),
       const _AnimateAlbumCoverTile(),
-      if (classic) ...const [_ImmersiveBackgroundTile(), _AmbientGlowTile()],
+      // Studio follows the Immersive toggle too (its edge-to-edge artwork).
+      if (classic || studio) const _ImmersiveBackgroundTile(),
+      if (classic) const _AmbientGlowTile(),
     ],
   ];
 }
@@ -1064,9 +1070,7 @@ class _SourcesTile extends ConsumerWidget {
       subtitle: Text(sub, style: _sub()),
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
       onTap: () {
-        Navigator.of(context).push(
-          riseRoute(const SourcesScreen()),
-        );
+        Navigator.of(context).push(riseRoute(const SourcesScreen()));
       },
     );
   }

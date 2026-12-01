@@ -220,7 +220,12 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
 
       final baseName = getTargetFileName(song.artist ?? '', song.title);
       final finalFile = resolveUniqueFile(dir, baseName);
-      partialFile = File('${finalFile.path}.partial');
+      // Built and tagged in our own temp folder, then copied out finished:
+      // without All files access Android only lets us create audio files in
+      // Music/, so a ".partial" there is refused (PathAccessException).
+      partialFile = File(
+        p.join((await getTemporaryDirectory()).path, 'download_$id.m4a'),
+      );
 
       _set(id, (i) => i.copyWith(progress: 0.15));
 
@@ -235,7 +240,10 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
             _set(id, (i) => i.copyWith(progress: 0.15 + p * 0.65)),
       );
       if (downloadedPath == null || !await File(downloadedPath).exists()) {
-        throw Exception('no M4A stream could be downloaded');
+        throw Exception(
+          OnlineCache.instance.lastError.remove(id) ??
+              'no M4A stream could be downloaded',
+        );
       }
       if (cancelled()) return;
       await File(downloadedPath).copy(partialFile.path);
@@ -267,13 +275,11 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
       final artPath = cover == null ? null : await _saveCover(id, cover);
 
       if (cancelled()) return;
-      await partialFile.rename(finalFile.path);
-      partialFile = null;
 
-      // Tagged after the rename: the tagger detects the format by extension.
+      // The temp copy keeps the .m4a extension the tagger detects formats by.
       try {
         await MetadataGod.writeMetadata(
-          file: finalFile.path,
+          file: partialFile.path,
           metadata: Metadata(
             title: info.title,
             artist: info.artist,
@@ -287,6 +293,17 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
         );
       } catch (e) {
         LoggerHelper.write('$_tag: tag write failed', e);
+      }
+
+      if (cancelled()) return;
+      try {
+        await partialFile.copy(finalFile.path);
+      } catch (_) {
+        // Never leave a half-copied song in the music folder.
+        try {
+          if (await finalFile.exists()) await finalFile.delete();
+        } catch (_) {}
+        rethrow;
       }
 
       // Into the library at once; the scanner's second pass then reads the

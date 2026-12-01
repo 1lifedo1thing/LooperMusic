@@ -288,7 +288,13 @@ class SettingsCategoryScreen extends ConsumerWidget {
         ],
         (
           title: l10n.animatedArtworks,
-          tiles: animatedArtworkTiles(ref, classic: classic),
+          tiles: animatedArtworkTiles(
+            ref,
+            classic: classic,
+            studio:
+                settings.playerStyle == 'studio' ||
+                settings.playerStyle == 'vista',
+          ),
         ),
       ];
     } else if (categoryId == 'lyrics') {

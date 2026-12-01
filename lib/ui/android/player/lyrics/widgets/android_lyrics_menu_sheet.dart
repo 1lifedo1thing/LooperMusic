@@ -307,7 +307,8 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                           );
                         },
                       )
-                    else if (!hasLyrics && LyricsFetcher.isInstrumentalTitle(song))
+                    else if (!hasLyrics &&
+                        LyricsFetcher.isInstrumentalTitle(song))
                       _MenuActionTile(
                         icon: LucideIcons.search,
                         iconColor: accent,
@@ -572,7 +573,10 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                         ),
                         onTap: () {
                           AppHaptics.medium();
-                          final nav = Navigator.of(context, rootNavigator: true);
+                          final nav = Navigator.of(
+                            context,
+                            rootNavigator: true,
+                          );
                           Navigator.pop(context);
                           nav.push(
                             PageRouteBuilder<void>(

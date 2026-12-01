@@ -52,12 +52,17 @@ class _Highlighted extends StatelessWidget {
 /// ("View All ->", "Clear", ...). [quiet] is a count line ("12 songs").
 class _SectionHeader extends StatelessWidget {
   final String title;
+
+  /// Grey line over [title] in the Home sections' two-line style
+  /// ("Matching / Songs").
+  final String? label;
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool quiet;
 
   const _SectionHeader({
     required this.title,
+    this.label,
     this.actionLabel,
     this.onAction,
     this.quiet = false,
@@ -75,9 +80,11 @@ class _SectionHeader extends StatelessWidget {
             onTap: onAction,
           );
     if (!quiet) {
-      return Padding(
-        padding: padding,
-        child: AnalyzeSectionHeader(title: title, trailing: action),
+      return HomeSectionHeader(
+        label: label,
+        title: title,
+        trailing: action,
+        padding: const EdgeInsets.fromLTRB(20, 28, 16, 14),
       );
     }
     return Padding(

@@ -606,6 +606,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
           slivers.add(
             _buildHorizontalSection(
               title: l10n.library,
+              snapExtent: 145,
               label: l10n.homeYourOwn,
               actionText: l10n.viewAll,
               onActionTap: () {
@@ -650,6 +651,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
           slivers.add(
             _buildHorizontalSection(
               title: l10n.artists,
+              snapExtent: 98,
               actionText: l10n.viewAll,
               onActionTap: () {
                 AppHaptics.medium();
@@ -687,6 +689,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
           slivers.add(
             _buildHorizontalSection(
               title: l10n.albums,
+              snapExtent: 145,
               actionText: l10n.viewAll,
               onActionTap: () {
                 AppHaptics.medium();
@@ -722,6 +725,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
           slivers.add(
             _buildHorizontalSection(
               title: l10n.genres,
+              snapExtent: _HomeTabSections._genreCardWidth + 12,
               actionText: l10n.viewAll,
               onActionTap: () {
                 AppHaptics.medium();

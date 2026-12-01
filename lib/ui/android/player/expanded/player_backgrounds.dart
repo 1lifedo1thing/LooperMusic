@@ -189,9 +189,13 @@ class ImmersiveHeroArt extends ConsumerWidget {
 
   /// Height of the fade at the bottom of the art.
   final double fadeHeight;
+
+  /// Scale of the picture inside its box (Studio zooms it while playing).
+  final double zoom;
   const ImmersiveHeroArt({
     required this.song,
     required this.fadeHeight,
+    this.zoom = 1,
     super.key,
   });
 
@@ -216,10 +220,17 @@ class ImmersiveHeroArt extends ConsumerWidget {
         : null;
 
     return decorate(
-      AnimatedArtworkWidget(
-        mediaSource: source,
-        staticFallback: staticArt,
-        fit: BoxFit.cover,
+      ClipRect(
+        child: AnimatedScale(
+          scale: zoom,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          child: AnimatedArtworkWidget(
+            mediaSource: source,
+            staticFallback: staticArt,
+            fit: BoxFit.cover,
+          ),
+        ),
       ),
       fadeHeight: fadeHeight,
     );

@@ -1,3 +1,6 @@
+import 'package:looper_player/core/providers/navigation_provider.dart';
+import 'package:looper_player/core/utils/activity_log.dart';
+import 'package:looper_player/core/services/orientation_policy.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/services/memory_manager.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
@@ -155,9 +158,14 @@ void main(List<String> args) async {
     if (AppAmbitReporter.mustStartBeforeUi) reporterInit,
   ]);
   final beforeRunApp = startup.elapsedMilliseconds;
+  OrientationPolicy.init();
+  ActivityLog.install();
 
   runApp(
     ProviderScope(
+      observers: [
+        LogProviderObserver(watched: {appNavigationProvider}),
+      ],
       overrides: [
         startupFileProvider.overrideWithValue(initialFile),
         startupPermissionsGrantedProvider.overrideWithValue(permissionsGranted),
@@ -192,9 +200,7 @@ class MyApp extends ConsumerWidget {
 
     Widget buildHome() {
       return dbInit.when(
-        data: (_) => KeyboardHandler(
-          child: const HomeScreen(),
-        ),
+        data: (_) => KeyboardHandler(child: const HomeScreen()),
         loading: () => const PreAppLoadingScreenContent(),
         error: (err, stack) {
           LoggerHelper.write(
@@ -242,7 +248,10 @@ class MyApp extends ConsumerWidget {
 
     Widget buildMaterialApp(ColorScheme colorScheme) {
       return MaterialApp(
-        navigatorObservers: AppAmbitReporter.navigatorObservers,
+        navigatorObservers: [
+          ...AppAmbitReporter.navigatorObservers,
+          ActivityNavObserver('root'),
+        ],
         scaffoldMessengerKey: scaffoldMessengerKey,
         debugShowCheckedModeBanner: false,
         title: 'Looper Music',

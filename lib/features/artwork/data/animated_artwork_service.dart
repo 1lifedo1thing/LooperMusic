@@ -1243,6 +1243,20 @@ class AnimatedArtworkService {
 
 // --- Riverpod Providers ---
 
+/// Apple motion artwork URLs whose video failed to load this session; songs
+/// using one fall back to their YouTube video instead of the still cover.
+class FailedMotionArtwork extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String url) {
+    if (!state.contains(url)) state = {...state, url};
+  }
+}
+
+final failedMotionArtworkProvider =
+    NotifierProvider<FailedMotionArtwork, Set<String>>(FailedMotionArtwork.new);
+
 final animatedArtworkForSongProvider = FutureProvider.autoDispose
     .family<AnimatedArtwork?, Song>((ref, song) async {
       final settings = ref.watch(animatedArtworkSettingsProvider);
@@ -1255,21 +1269,50 @@ final animatedArtworkForSongProvider = FutureProvider.autoDispose
         return YoutubeVideoArtwork.resolve(song);
       }
 
-      if (!settings.source.usesApple) return youtube();
+      if (!settings.source.usesApple) return _retried(ref, youtube);
+      final failed = ref.watch(failedMotionArtworkProvider);
+      bool playable(AnimatedArtwork a) =>
+          !failed.contains(a.urlSquare) &&
+          !failed.contains(a.urlTall) &&
+          !failed.contains(a.urlWide);
       final cached = AnimatedArtworkService.instance.getCachedSongSync(song);
       if (cached != null) {
-        if (cached.hasMotion) {
+        if (cached.hasMotion && playable(cached)) {
           AnimatedArtworkService.instance._triggerBackgroundDownload(cached);
           return cached;
         }
         return youtube();
       }
-      // Ask YouTube alongside Apple rather than after it: Apple's chain of
-      // lookups can take 10-30 s to come back empty. Apple still wins.
-      final yt = youtube().catchError((Object _) => null);
-      return await AnimatedArtworkService.instance.resolveForSong(song) ??
-          await yt;
+      return _retried(ref, () async {
+        // Ask YouTube alongside Apple rather than after it: Apple's chain of
+        // lookups can take 10-30 s to come back empty. Apple still wins.
+        final yt = youtube().catchError((Object _) => null);
+        final apple = await AnimatedArtworkService.instance.resolveForSong(
+          song,
+        );
+        return apple != null && playable(apple) ? apple : await yt;
+      });
     });
+
+/// Runs [lookup] again after 4 s and 12 s while it comes back empty and the
+/// song is still shown. A first lookup often fails for a moment (YouTube
+/// holds back while the song's own stream resolves, an expired Apple token,
+/// a timeout); without this the song showed its still cover until it was
+/// played again. Known "no video" answers come from the caches at no cost.
+Future<AnimatedArtwork?> _retried(
+  Ref ref,
+  Future<AnimatedArtwork?> Function() lookup,
+) async {
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  for (final wait in const [Duration(seconds: 4), Duration(seconds: 12)]) {
+    final art = await lookup();
+    if (art != null || disposed) return art;
+    await Future<void>.delayed(wait);
+    if (disposed) return null;
+  }
+  return lookup();
+}
 
 final animatedArtworkForCollectionProvider = FutureProvider.autoDispose
     .family<AnimatedArtwork?, ({String? artist, String? album})>((
