@@ -2160,5 +2160,6 @@
   "artworkNotAvailable": "Not available",
   "artworkEmbedded": "Embedded in file",
   "artworkFolderImage": "Folder image",
-  "artworkMotionOff": "Off"
+  "artworkMotionOff": "Off",
+  "sortTrackNumber": "Track number"
 }
