@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
 import 'dart:async';
 import 'dart:io' show File, Platform;
@@ -2760,24 +2761,24 @@ class _FigmaBackground extends StatelessWidget {
         // the same picture the live ImageFiltered drew: that re-blurred the
         // whole screen on every open/close frame (Impeller has no raster
         // cache).
-        PlayerBackgroundSwitcher(
-          child: blur && art != null
-              ? ColoredBox(
-                  key: const ValueKey('art'),
-                  color: Colors.black,
-                  child: BlurredBackgroundArt(
-                    song: song,
-                    motion: false,
-                    sigma: 50,
-                    tileMode: TileMode.decal,
-                    resolution: MediaQuery.devicePixelRatioOf(context),
-                    artZoom: 1.04,
-                    placeholder: false,
-                    crossfade: true,
-                  ),
-                )
-              : const ColoredBox(key: ValueKey('none'), color: Colors.black),
-        ),
+        // Kept baked while the blur is off and only faded: building it on
+        // the switch showed black until the bake finished.
+        if (art != null)
+          AnimatedOpacity(
+            opacity: blur ? 1 : 0,
+            duration: kPlayerBackgroundFade,
+            curve: kPlayerBackgroundCurve,
+            child: BlurredBackgroundArt(
+              song: song,
+              motion: false,
+              sigma: 50,
+              tileMode: TileMode.decal,
+              resolution: MediaQuery.devicePixelRatioOf(context),
+              artZoom: 1.04,
+              placeholder: false,
+              crossfade: true,
+            ),
+          ),
         ColoredBox(color: Colors.black.withValues(alpha: blur ? 0.18 : 0.35)),
         AnimatedOpacity(
           opacity: blur ? 1 : 0,
@@ -3540,9 +3541,9 @@ class _StyledQualityBadge extends ConsumerWidget {
   final double scale;
   final double leftMargin;
 
-  /// Vista (Figma 656): white 50% fill, 5 px corners, 20 tall, the text in
-  /// the headline font with "·" between the parts, in [solidText] (an art
-  /// tone; white without one), no icon.
+  /// Vista (Figma 667): an outline (white 50%, 1.5 wide, 4.25 corners),
+  /// 18.5 tall, just the codec in the headline font, white 50%; no icon.
+  /// [solidText] is no longer used (656's art-tone text on a white fill).
   final bool solid;
   final Color? solidText;
 
@@ -3609,27 +3610,27 @@ class _StyledQualityBadge extends ConsumerWidget {
 
     final badgeContent = solid
         ? Container(
-            height: 20 * scale,
-            padding: EdgeInsets.symmetric(horizontal: 10 * scale),
+            height: 18.5 * scale,
+            padding: EdgeInsets.symmetric(horizontal: 7.5 * scale),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0x80FFFFFF),
-              borderRadius: BorderRadius.circular(5 * scale),
+              border: Border.all(
+                color: const Color(0x80FFFFFF),
+                width: 1.5 * scale,
+              ),
+              borderRadius: BorderRadius.circular(4.25 * scale),
             ),
             child: Text(
-              // Two parts, like the design's "AAC · FLAC": tier and codec.
-              [
-                QualityBadge.tierShortLabel(qualityInfo.tier),
-                qualityInfo.codec ?? 'Audio',
-              ].join(' · '),
+              qualityInfo.codec ??
+                  QualityBadge.tierShortLabel(qualityInfo.tier),
               maxLines: 1,
               style: TextStyle(
                 fontFamily: _studioHeadline,
                 fontVariations: const [FontVariation.weight(700)],
                 fontWeight: FontWeight.w700,
-                fontSize: 12 * scale,
+                fontSize: 11.5 * scale,
                 height: 1,
-                color: textColor,
+                color: const Color(0x80FFFFFF),
               ),
             ),
           )

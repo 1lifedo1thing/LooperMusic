@@ -134,7 +134,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
     final motion = ref.watch(animatedArtworkSettingsProvider);
     // The artwork follows the Immersive toggle, like the classic player.
     final immersive =
-        motion.immersiveBackground && motion.mode != AnimatedArtworkMode.never;
+        motion.immersiveBackground;
     // Small header for queue, and for lyrics unless immersive (646 keeps
     // the title row there).
     final header = queue || (lyrics && !immersive);
@@ -225,10 +225,11 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
         final v = widget.vista;
         // Design y of each row (Vista moves the title row down for its
         // bigger two-line title).
-        final double rowY = v ? 487 : 452;
+        // Vista follows Figma 666: rows 18-23 higher than 656.
+        final double rowY = v ? 464 : 452;
         final double rowH = (v ? 54 : 40) * s;
-        final double seekY = v ? 558 : 529;
-        final double transportY = v ? 641 : 631;
+        final double seekY = v ? 540 : 529;
+        final double transportY = v ? 625 : 631;
         final double bottomY = v ? 783 : 791;
         // Lyrics / queue panels end 17 above the seek bar.
         final double panelBottomY = seekY - 17;
@@ -242,22 +243,28 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       behavior: HitTestBehavior.opaque,
                       onTap: widget.onShowSongInfo,
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _studioText(
                             song.title,
-                            22 * s,
+                            23 * s,
                             Colors.white,
                             align: TextAlign.left,
                             headline: true,
+                            scroll: true,
                           ),
-                          _studioText(
-                            artist,
-                            22 * s,
-                            const Color(0x99FFFFFF), // white 60%
-                            align: TextAlign.left,
-                            headline: true,
+                          // 2 px closer to the title than its line box puts it.
+                          Transform.translate(
+                            offset: Offset(0, -4 * s),
+                            child: _studioText(
+                              artist,
+                              18 * s,
+                              const Color(0x99FFFFFF), // white 60%
+                              align: TextAlign.left,
+                              headline: true,
+                              scroll: true,
+                            ),
                           ),
                         ],
                       ),
@@ -295,12 +302,14 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                               18 * s,
                               Colors.white,
                               headline: true,
+                              scroll: true,
                             ),
                             _studioText(
                               artist,
                               18 * s,
                               _studioGrey,
                               headline: true,
+                              scroll: true,
                             ),
                           ],
                         ),
@@ -340,6 +349,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       Colors.white,
                       align: TextAlign.left,
                       headline: true,
+                      scroll: true,
                     ),
                     _studioText(
                       artist,
@@ -347,6 +357,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       _studioGrey,
                       align: TextAlign.left,
                       headline: true,
+                      scroll: true,
                     ),
                   ],
                 ),
@@ -682,7 +693,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       ),
                       FluidSectionMotion.transportRow,
                     ),
-                    SizedBox(height: 14 * s),
+                    SizedBox(height: 16 * s),
                     fade(
                       SizedBox(height: (v ? 41 : 39) * s, child: bottomRow),
                       FluidSectionMotion.utilityRow,
@@ -707,17 +718,20 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 left: 0,
                 right: 0,
                 top: 0,
-                // Both designs end the art 398 down the frame. Whole device
-                // pixels: on a fractional edge the ShaderMask leaves the last
-                // pixel row of the art unfaded, a sharp 1 px line.
-                height: _snap(context, rowTop - (v ? 89 : 54) * s),
+                // Vista (Figma 667): a 485 square attached to the top,
+                // fading out from 242 to 436.5. Studio ends the art 398 down
+                // the frame. Whole device pixels: on a fractional edge the
+                // ShaderMask leaves the last pixel row unfaded, a 1 px line.
+                height: _snap(context, v ? 436.5 * s : rowTop - 54 * s),
                 child: widget.decorateArt(
-                  // Only the picture zooms (a little) while playing; the box
-                  // and its fade stay put.
+                  // Studio: only the picture zooms (a little) while playing;
+                  // the box and its fade stay put.
                   ImmersiveHeroArt(
                     song: song,
-                    fadeHeight: 149 * s,
-                    zoom: paused ? 1 : 1.03,
+                    fadeHeight: (v ? 194.5 : 149) * s,
+                    zoom: v ? 485 / 402 : (paused ? 1 : 1.03),
+                    whole: v,
+                    zoomAlignment: v ? Alignment.topCenter : Alignment.center,
                   ),
                 ),
               )
@@ -797,8 +811,8 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             // Vista immersive: the quality badge over the art, top left.
             if (v && immersive)
               Positioned(
-                left: x(28),
-                top: yt(62),
+                left: x(29),
+                top: yt(63),
                 child: controls(
                   shown(
                     !sub,
@@ -973,24 +987,40 @@ Widget _studioText(
   double size,
   Color color, {
   TextAlign align = TextAlign.center,
-  FontWeight weight = FontWeight.w600,
+  FontWeight weight = FontWeight.w900,
   bool headline = false,
-}) => Text(
-  text,
-  maxLines: 1,
-  overflow: TextOverflow.ellipsis,
-  textAlign: align,
-  style: TextStyle(
+  // The song's title / artist: -4% letter spacing, and long text fades at
+  // the end and scrolls once instead of "...".
+  bool scroll = false,
+}) {
+  final style = TextStyle(
     fontFamily: headline ? _studioHeadline : _studioFont,
     fontWeight: headline ? FontWeight.w700 : weight,
     // Headline is a variable font: drive its wght axis explicitly.
     fontVariations: headline ? [const FontVariation.weight(700)] : null,
     fontSize: size,
     height: 1.2,
-    letterSpacing: -0.2,
+    letterSpacing: scroll ? -0.04 * size : -0.2,
     color: color,
-  ),
-);
+  );
+  if (scroll) {
+    return ScrollingText(
+      text: text,
+      style: style,
+      textAlign: align,
+      fadeEnd: true,
+      // Figma 667: the last ~44 of the 292-wide title box fade out.
+      fadeWidth: 44 * size / 22,
+    );
+  }
+  return Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: align,
+    style: style,
+  );
+}
 
 Widget _studioArt(Song song, double size) {
   final art = song.artPath;
@@ -1013,9 +1043,10 @@ class _StudioBackground extends ConsumerWidget {
       _buildStyledBackground(context, ref, song, PlayerLayoutStyle.studio);
 }
 
-/// Vista (Figma 660), immersive or not: the lower part of the cover,
-/// stretched over the screen, colour-adjusted and blurred (Gaussian 50).
-/// Baked once per song like _FigmaBackground.
+/// Vista (Figma 654/656), immersive or not: the bottom 30% of the cover,
+/// stretched over the screen and blurred (Gaussian 50); the design shows
+/// only the middle 55% of its width. Baked once per song like
+/// _FigmaBackground.
 class _VistaBackground extends ConsumerWidget {
   final Song song;
   const _VistaBackground({required this.song});
@@ -1023,32 +1054,35 @@ class _VistaBackground extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final blur = ref.watch(settingsProvider.select((s) => s.playerStyleBlur));
-    return PlayerBackgroundSwitcher(
-      child: blur && song.artPath != null
-          ? ColoredBox(
-              key: const ValueKey('vista'),
-              color: Colors.black,
-              child: BlurredBackgroundArt(
-                song: song,
-                motion: false,
-                sigma: 50,
-                resolution: MediaQuery.devicePixelRatioOf(context),
-                // Figma "iPhone 17 - 660": the part of the cover its blurred
-                // fill shows on screen, measured against the embedded art.
-                artCrop: const Rect.fromLTRB(0.268, 0.623, 0.734, 0.871),
-                placeholder: false,
-                crossfade: true,
-                // Fitted to the design's adjusted fill (mean error 6.6/255).
-                adjust: const (
-                  exposure: -0.25,
-                  contrast: 0.25,
-                  saturation: 0.0,
-                  highlights: -1.0,
-                  shadows: -1.0,
-                ),
-              ),
-            )
-          : const ColoredBox(key: ValueKey('none'), color: Colors.black),
+    if (song.artPath == null) return const ColoredBox(color: Colors.black);
+    // Kept baked while the blur is off and only faded: building it on the
+    // switch showed black until the bake finished.
+    return ColoredBox(
+      color: Colors.black,
+      child: AnimatedOpacity(
+        opacity: blur ? 1 : 0,
+        duration: kPlayerBackgroundFade,
+        curve: kPlayerBackgroundCurve,
+        child: BlurredBackgroundArt(
+          song: song,
+          motion: false,
+          // Figma "iPhone 17 - 667": Gaussian 30 over the slice of the cover
+          // its fill shows on screen (its fill image, matched against the
+          // cover, is the cover's x 0.11-0.89 / y 0.01-0.91 crop).
+          sigma: 30,
+          resolution: MediaQuery.devicePixelRatioOf(context),
+          artCrop: const Rect.fromLTRB(0.219, 0.662, 0.783, 0.894),
+          placeholder: false,
+          crossfade: true,
+          adjust: const (
+            exposure: 0.01,
+            contrast: 0.15,
+            saturation: 0,
+            highlights: -0.6,
+            shadows: -0.6,
+          ),
+        ),
+      ),
     );
   }
 }

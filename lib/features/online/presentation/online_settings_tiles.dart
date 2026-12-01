@@ -109,7 +109,6 @@ List<Widget> animatedArtworkTiles(
       const _AnimatedArtworkSourceTile(),
       const _AnimateAlbumCoverTile(),
       // Studio follows the Immersive toggle too (its edge-to-edge artwork).
-      if (classic || studio) const _ImmersiveBackgroundTile(),
       if (classic) const _AmbientGlowTile(),
     ],
   ];
@@ -953,8 +952,10 @@ class _AnimateAlbumCoverTile extends ConsumerWidget {
   }
 }
 
-class _ImmersiveBackgroundTile extends ConsumerWidget {
-  const _ImmersiveBackgroundTile();
+/// Immersive player: the still cover full width at the top. Its own Now
+/// Playing setting (stored with the artwork settings it used to sit under).
+class ImmersiveBackgroundTile extends ConsumerWidget {
+  const ImmersiveBackgroundTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

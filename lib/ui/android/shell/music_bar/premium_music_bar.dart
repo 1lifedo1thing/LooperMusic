@@ -698,7 +698,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
         styledArt ||
         ref.watch(
           animatedArtworkSettingsProvider.select(
-            (s) => s.immersiveBackground && s.mode != AnimatedArtworkMode.never,
+            (s) => s.immersiveBackground,
           ),
         );
     final Rect expandedArtRect = isImmersive

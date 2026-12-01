@@ -192,10 +192,20 @@ class ImmersiveHeroArt extends ConsumerWidget {
 
   /// Scale of the picture inside its box (Studio zooms it while playing).
   final double zoom;
+
+  /// A full-width square pinned to the top of the box, with the square
+  /// motion video (Vista); else the art fills the box.
+  final bool whole;
+
+  /// What [zoom] scales around (Vista: the top centre, so the art stays
+  /// attached to the top edge and spills off both sides, Figma 667).
+  final Alignment zoomAlignment;
   const ImmersiveHeroArt({
     required this.song,
     required this.fadeHeight,
     this.zoom = 1,
+    this.whole = false,
+    this.zoomAlignment = Alignment.center,
     super.key,
   });
 
@@ -216,20 +226,33 @@ class ImmersiveHeroArt extends ConsumerWidget {
         .asData
         ?.value;
     final String? source = motion != null && motion.hasMotion
-        ? motion.bestTallMedia ?? motion.bestSquareMedia
+        ? (whole
+              ? motion.bestSquareMedia ?? motion.bestTallMedia
+              : motion.bestTallMedia ?? motion.bestSquareMedia)
         : null;
 
     return decorate(
       ClipRect(
         child: AnimatedScale(
           scale: zoom,
+          alignment: zoomAlignment,
           duration: const Duration(milliseconds: 450),
           curve: Curves.easeOutCubic,
-          child: AnimatedArtworkWidget(
-            mediaSource: source,
-            staticFallback: staticArt,
-            fit: BoxFit.cover,
-          ),
+          child: () {
+            final Widget video = AnimatedArtworkWidget(
+              mediaSource: source,
+              staticFallback: staticArt,
+              fit: BoxFit.cover,
+            );
+            // Plain Align + AspectRatio (no LayoutBuilder / OverflowBox: that
+            // combination looped layout and froze the app).
+            return whole
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: AspectRatio(aspectRatio: 1, child: video),
+                  )
+                : video;
+          }(),
         ),
       ),
       fadeHeight: fadeHeight,

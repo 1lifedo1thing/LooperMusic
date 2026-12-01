@@ -349,10 +349,14 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
       // left the still cover up until the song was played again.
       _disposeCurrentController();
       _activeSource = source;
+      // Streams the same direct MP4 the cache downloads: the master
+      // playlist's top variants often would not start, which left the still
+      // cover up until the song played again from the cache.
       playFrom =
           await AnimatedArtworkService.instance
               .localFileFor(source)
               .timeout(const Duration(seconds: 3), onTimeout: () => null) ??
+          await AnimatedArtworkService.instance.directMp4For(source) ??
           source;
       if (!mounted || widget.mediaSource != source) return;
     }
@@ -375,7 +379,7 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         alias: source,
       );
 
-      if (controller == null) _markFailed(source, youtube);
+      if (controller == null) _failed(source, playFrom, youtube);
       if (!mounted ||
           _activeSource != playFrom ||
           _heldSource != null ||
@@ -415,9 +419,27 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         });
       }
     } catch (_) {
-      _markFailed(source, youtube);
       _disposeCurrentController();
+      _failed(source, playFrom, youtube);
     }
+  }
+
+  /// A streamed Apple video that would not start plays from the cache once
+  /// its download is done, instead of counting as failed for the session.
+  void _failed(String source, String playFrom, YoutubeArtworkVideo? youtube) {
+    if (youtube != null || !playFrom.startsWith('http')) {
+      _markFailed(source, youtube);
+      return;
+    }
+    AnimatedArtworkService.instance.localFileFor(source).then((local) {
+      if (!mounted || widget.mediaSource != source) return;
+      if (local == null) {
+        _markFailed(source, youtube);
+        return;
+      }
+      _activeSource = null;
+      _initPlayer();
+    });
   }
 
   // An Apple video that will not load: let the song fall back to YouTube.

@@ -287,10 +287,9 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
         : settings.musicDarkness;
     final motionSettings = ref.watch(animatedArtworkSettingsProvider);
     // Immersive: portrait shows the art full width at the top (motion art
-    // when the song has it); the background stays as without it.
-    final immersive =
-        motionSettings.immersiveBackground &&
-        motionSettings.mode != AnimatedArtworkMode.never;
+    // when the song has it); the background stays as without it. Its own
+    // setting: on with animated artwork off too (then the still cover).
+    final immersive = motionSettings.immersiveBackground;
     final showArtBackground = useBlur && song.artPath != null;
 
     // Landscape uses the styled Figma layout for every player style
