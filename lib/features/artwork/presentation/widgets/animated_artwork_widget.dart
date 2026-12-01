@@ -334,6 +334,8 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         _disposeCurrentController();
         return;
       }
+      playFrom = await YoutubeVideoProxy.urlFor(source, youtube.userAgent);
+      if (!mounted || widget.mediaSource != source) return;
     } else if (source.startsWith('http')) {
       final permitted = await AnimatedArtworkService.instance
           .isNetworkPermitted();
@@ -371,7 +373,6 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         loop: youtube != null ? !youtube.synced : widget.loop,
         autoPlay: widget.autoPlay,
         alias: source,
-        headers: youtube == null ? const {} : {'User-Agent': youtube.userAgent},
       );
 
       if (controller == null) _markFailed(source, youtube);
