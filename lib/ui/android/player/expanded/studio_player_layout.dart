@@ -1387,7 +1387,7 @@ class _StudioQueue extends ConsumerWidget {
                   ? null
                   : () {
                       AppHaptics.medium();
-                      playback.clearQueue();
+                      playback.clearUpNext();
                     },
               child: _studioText(l10n.clearQueue, 14 * s, _studioGrey),
             ),

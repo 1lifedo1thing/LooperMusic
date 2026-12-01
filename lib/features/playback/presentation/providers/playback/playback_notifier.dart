@@ -2188,6 +2188,21 @@ class Playback extends _$Playback {
     }
   }
 
+  /// Drops every song but the current one, which keeps playing. The open
+  /// player still has a song to show (clearQueue left it black), and the
+  /// queue isn't auto-filled again until the next play.
+  Future<void> clearUpNext() async {
+    final current = state.currentSong;
+    if (current == null) return clearQueue();
+    _soloQueue = true;
+    _playlist = [current];
+    _originalPlaylist = [current];
+    _currentIndex = 0;
+    _manualQueueCount = 0;
+    state = state.copyWith(queue: List.from(_playlist));
+    await _saveQueueState();
+  }
+
   Future<void> clearQueue() async {
     _soloQueue = false;
     _playlist = [];
