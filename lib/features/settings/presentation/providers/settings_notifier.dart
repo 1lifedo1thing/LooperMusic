@@ -8,6 +8,8 @@ import '../../../../core/services/storage/db_service.dart';
 import '../../../../core/services/storage/local_json_store.dart';
 
 import '../../../library/data/services/artwork_downloader_service.dart';
+import '../../../artwork/data/animated_artwork_service.dart'
+    show animatedArtworkSettingsProvider;
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/utils/ui_scale_steps.dart';
 import '../../../playback/presentation/widgets/lyrics/lyrics_scale.dart';
@@ -339,6 +341,7 @@ class Settings extends _$Settings {
         ..persistQueue = AppDefaults.persistQueue
         ..keepScreenAwake = AppDefaults.keepScreenAwake
         ..forceHighRefreshRate = AppDefaults.forceHighRefreshRate
+        ..likeCelebrationAnimation = AppDefaults.likeCelebrationAnimation
         ..globalEqualizerGains = _createDefaultGains();
       await DbService.isar.writeTxn(() async {
         await DbService.isar.appSettings.put(defaultSettings);
@@ -595,7 +598,8 @@ class Settings extends _$Settings {
       ..desktopUiScale = s.desktopUiScale
       ..lyricsFontScale = s.lyricsFontScale
       ..keepScreenAwake = s.keepScreenAwake
-      ..forceHighRefreshRate = s.forceHighRefreshRate;
+      ..forceHighRefreshRate = s.forceHighRefreshRate
+      ..likeCelebrationAnimation = s.likeCelebrationAnimation;
   }
 
   Future<void> updateLibraryFolders(List<String> folders) =>
@@ -679,8 +683,15 @@ class Settings extends _$Settings {
   Future<void> updatePlayerLyricLineTransition(String value) =>
       _update((s) => s..playerLyricLineTransition = value);
 
-  Future<void> updatePlayerStyle(String value) =>
-      _update((s) => s..playerStyle = value);
+  Future<void> updatePlayerStyle(String value) async {
+    // Vista and Immersive are one layout with the Immersive toggle off / on.
+    if (value == 'vista' || value == 'immersive') {
+      await ref
+          .read(animatedArtworkSettingsProvider.notifier)
+          .update((c) => c.copyWith(immersiveBackground: value == 'immersive'));
+    }
+    return _update((s) => s..playerStyle = value);
+  }
 
   Future<void> updateM3StyledIcons(bool value) =>
       _update((s) => s..m3StyledIcons = value);

@@ -87,7 +87,7 @@ class _FavoriteButtonWithGlowState extends State<FavoriteButtonWithGlow>
           ),
         );
         final celebrationOn = ref.watch(
-          settingsProvider.select((s) => s.likeCelebrationAnimation ?? false),
+          settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
         );
 
         final starButton = Stack(
@@ -234,7 +234,7 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
 
   void _handleTap() {
     final enabled = ref.read(
-      settingsProvider.select((s) => s.likeCelebrationAnimation ?? false),
+      settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
     );
     final wasLiked = widget.isLiked;
     widget.onToggle();
@@ -393,7 +393,7 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
   @override
   Widget build(BuildContext context) {
     final enabled = ref.watch(
-      settingsProvider.select((s) => s.likeCelebrationAnimation ?? false),
+      settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
     );
     if (!enabled) return widget.child;
 

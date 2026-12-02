@@ -32,9 +32,13 @@ class _StudioLayout extends ConsumerStatefulWidget {
   /// immersive the bottom of the cover blurred as the background.
   final bool vista;
 
+  /// Vista family: Immersive style (true) or plain Vista (false).
+  final bool immersiveStyle;
+
   const _StudioLayout({
     this.landscape = false,
     this.vista = false,
+    this.immersiveStyle = false,
     required this.song,
     required this.fade,
     required this.decorateArt,
@@ -132,12 +136,12 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
       playbackProvider.select((p) => p.currentSong?.isFavorite ?? false),
     );
     final motion = ref.watch(animatedArtworkSettingsProvider);
-    // The artwork follows the Immersive toggle, like the classic player.
-    final immersive =
-        motion.immersiveBackground;
-    // Small header for queue, and for lyrics unless immersive (646 keeps
-    // the title row there).
-    final header = queue || (lyrics && !immersive);
+    // Vista / Immersive are set by the style; Studio follows the toggle.
+    final immersive = widget.vista
+        ? widget.immersiveStyle
+        : motion.immersiveBackground;
+    // Small header over queue and lyrics, immersive or not.
+    final header = sub;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -196,10 +200,20 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
           ),
         );
 
-        void toggleFav() {
-          AppHaptics.light();
-          _playback.toggleFavorite();
-        }
+        // Arc's star (glow, celebration and all), scaled to the slot.
+        Widget arcStar(double size) => SizedBox.square(
+          dimension: size,
+          child: FittedBox(
+            child: SizedBox.square(
+              dimension: 56,
+              child: FavoriteButtonWithGlow(
+                song: song,
+                ref: ref,
+                useBlur: false,
+              ),
+            ),
+          ),
+        );
 
         Widget shown(bool on, Widget child, {bool slide = false}) =>
             IgnorePointer(
@@ -271,19 +285,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                     ),
                   ),
                   SizedBox(width: 10 * s),
-                  LikeCelebrationSlot(
-                    isLiked: isFav,
-                    starSize: 22 * s,
-                    starColor: Colors.white,
-                    onToggle: _playback.toggleFavorite,
-                    child: circle(
-                      'vista_star',
-                      40 * s,
-                      toggleFav,
-                      'Favorite',
-                      active: isFav,
-                    ),
-                  ),
+                  arcStar(56 * s),
                 ],
               )
             : Row(
@@ -322,19 +324,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       ),
                     ),
                   ),
-                  LikeCelebrationSlot(
-                    isLiked: isFav,
-                    starSize: 22 * s,
-                    starColor: Colors.white,
-                    onToggle: _playback.toggleFavorite,
-                    child: circle(
-                      'star',
-                      40 * s,
-                      toggleFav,
-                      'Favorite',
-                      opacity: isFav ? 1 : 0.35,
-                    ),
-                  ),
+                  arcStar(56 * s),
                 ],
               );
         final headerContent = Row(
@@ -375,19 +365,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 ),
               ),
             ),
-            LikeCelebrationSlot(
-              isLiked: isFav,
-              starSize: 20 * s,
-              starColor: Colors.white,
-              onToggle: _playback.toggleFavorite,
-              child: circle(
-                'star',
-                36 * s,
-                toggleFav,
-                'Favorite',
-                opacity: isFav ? 1 : 0.35,
-              ),
-            ),
+            arcStar(48 * s),
             SizedBox(width: 10 * s),
             circle('more', 36 * s, () => _setMenu(true), 'Menu'),
           ],
@@ -500,7 +478,46 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
           );
         }
 
-        final bottomRow = v
+        // One part of the split pill; its icon asset is drawn at the part's
+        // size, so it sits exactly where the design puts it.
+        Widget seg(
+          double width,
+          BorderRadius radius,
+          String icon,
+          VoidCallback onTap,
+          String label,
+          bool active,
+        ) => Semantics(
+          button: true,
+          selected: active,
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: width * s,
+              height: 41 * s,
+              decoration: BoxDecoration(
+                color: active ? Colors.white : _studioCircle,
+                borderRadius: radius,
+              ),
+              child: SvgPicture.asset(
+                '$_icons/pill_$icon.svg',
+                width: width * s,
+                height: 41 * s,
+                colorFilter: active
+                    ? ColorFilter.mode(
+                        tones?.$2 ?? Colors.black,
+                        BlendMode.srcIn,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        );
+
+        final bottomRow = v && !widget.immersiveStyle
             ? Center(
                 // The clip rounds only the outer ends of the end parts.
                 child: ClipRRect(
@@ -537,33 +554,46 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                   ),
                 ),
               )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  circle(
-                    'quote',
-                    39 * s,
-                    () => _toggleLyrics(hasLines),
-                    l10n.lyrics,
-                    active: lyrics,
-                  ),
-                  SizedBox(width: 20 * s),
-                  circle(
-                    'queue',
-                    39 * s,
-                    () => _setMode(_StudioMode.queue),
-                    l10n.queue,
-                    active: queue,
-                  ),
-                  SizedBox(width: 20 * s),
-                  circle(
-                    'more',
-                    39 * s,
-                    () => _setMenu(!_menu),
-                    'Menu',
-                    active: _menu,
-                  ),
-                ],
+            : Center(
+                // Studio / Immersive: three separate parts, 3 apart, only the
+                // outer ends fully round.
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    seg(
+                      48,
+                      BorderRadius.horizontal(
+                        left: Radius.circular(20.5 * s),
+                        right: Radius.circular(4 * s),
+                      ),
+                      'quote',
+                      () => _toggleLyrics(hasLines),
+                      l10n.lyrics,
+                      lyrics,
+                    ),
+                    SizedBox(width: 3 * s),
+                    seg(
+                      43,
+                      BorderRadius.circular(4 * s),
+                      'queue',
+                      () => _setMode(_StudioMode.queue),
+                      l10n.queue,
+                      queue,
+                    ),
+                    SizedBox(width: 3 * s),
+                    seg(
+                      48,
+                      BorderRadius.horizontal(
+                        left: Radius.circular(4 * s),
+                        right: Radius.circular(20.5 * s),
+                      ),
+                      'more',
+                      () => _setMenu(!_menu),
+                      'Menu',
+                      _menu,
+                    ),
+                  ],
+                ),
               );
         // Black / accent / gradient backgrounds from Player Style settings
         // win over Vista's own immersive blur, as on every styled player.
@@ -713,7 +743,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                     ),
                     SizedBox(height: 16 * s),
                     fade(
-                      SizedBox(height: (v ? 41 : 39) * s, child: bottomRow),
+                      SizedBox(height: 41 * s, child: bottomRow),
                       FluidSectionMotion.utilityRow,
                     ),
                   ],
@@ -747,7 +777,10 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                   ImmersiveHeroArt(
                     song: song,
                     fadeHeight: (v ? 194.5 : 149) * s,
-                    zoom: v ? 485 / 402 : (paused ? 1 : 1.03),
+                    // Vista: 4 px smaller each side while paused.
+                    zoom: v
+                        ? 485 / 402 * (paused ? 477 / 485 : 1)
+                        : (paused ? 1 : 1.03),
                     whole: v,
                     zoomAlignment: v ? Alignment.topCenter : Alignment.center,
                   ),
@@ -890,7 +923,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
               left: 0,
               right: 0,
               top: yb(bottomY),
-              height: (v ? 41 : 39) * s,
+              height: 41 * s,
               child: controls(fade(bottomRow, FluidSectionMotion.utilityRow)),
             ),
             // Pull handle while the controls are hidden.
@@ -941,12 +974,10 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
 /// Icon heights (design units) of the studio_* assets, 1 unit padding each.
 const Map<String, double> _studioIconH = {
   'chevron': 7.73,
-  'star': 16,
   'quote': 14,
   'queue': 12,
   'more': 6,
   'fullscreen': 22,
-  'vista_star': 14,
 };
 
 /// Rounds a length down to whole device pixels.
@@ -1209,8 +1240,10 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
         (ms <= 0 ? 0.0 : (position.inMilliseconds / ms).clamp(0.0, 1.0));
     final shown = dragFraction != null ? duration * dragFraction! : position;
     final time = TextStyle(
-      fontFamily: _studioFont,
+      fontFamily: _studioHeadline,
       fontWeight: FontWeight.w500,
+      // Headline is a variable font: drive its wght axis explicitly.
+      fontVariations: const [FontVariation.weight(500)],
       fontSize: 15 * s,
       color: Colors.white,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -1284,9 +1317,15 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
         ? ref.watch(_systemVolumeProvider)
         : ref.watch(playbackProvider.select((p) => p.volume));
     final playback = ref.read(playbackProvider.notifier);
-    void setVolume(double v) => system
-        ? ref.read(_systemVolumeProvider.notifier).set(v)
-        : playback.setVolume(v);
+    void setVolume(double v) {
+      // A tick per 1/15 step (Android's media volume steps), a snap at the ends.
+      if ((v * 15).round() != (volume * 15).round()) {
+        v <= 0 || v >= 1 ? AppHaptics.snap() : AppHaptics.selection();
+      }
+      system
+          ? ref.read(_systemVolumeProvider.notifier).set(v)
+          : playback.setVolume(v);
+    }
     // Right speaker: its two waves light up with the live level.
     Widget wave(String name, double opacity) => AnimatedOpacity(
       opacity: opacity.clamp(0.2, 1.0),

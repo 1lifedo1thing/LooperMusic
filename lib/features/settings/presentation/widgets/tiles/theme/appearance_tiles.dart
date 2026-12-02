@@ -9,7 +9,10 @@ class SelectAvatarsTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.userCircle),
       title: Text(l10n.selectAvatars, style: _tileTitleStyle()),
-      subtitle: Text(l10n.selectAvatarsDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.selectAvatarsDesc, style: _tileSubtitleStyle()),
+      ),
       trailing: const Icon(
         LucideIcons.chevronRight,
         color: Colors.white30,
@@ -33,7 +36,10 @@ class DynamicThemingTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.palette),
       title: Text(l10n.dynamicTheming, style: _tileTitleStyle()),
-      subtitle: Text(l10n.adaptColorsArtwork, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.adaptColorsArtwork, style: _tileSubtitleStyle()),
+      ),
       value: settings.enableDynamicTheming,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateDynamicTheming(value);
@@ -52,7 +58,10 @@ class DisableBlurTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.eyeOff),
       title: Text(l10n.disableBlurEffects, style: _tileTitleStyle()),
-      subtitle: Text(l10n.turnOffBlursOptimize, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.turnOffBlursOptimize, style: _tileSubtitleStyle()),
+      ),
       value: settings.disableBlur,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateDisableBlur(value);
@@ -77,7 +86,10 @@ class AlwaysBlurSheetsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.droplets),
       title: Text(l10n.alwaysBlurSheets, style: _tileTitleStyle()),
-      subtitle: Text(l10n.alwaysBlurSheetsDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.alwaysBlurSheetsDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.alwaysBlurSheets,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateAlwaysBlurSheets(value);
@@ -97,7 +109,10 @@ class BlurMusicBarTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.panelBottom),
       title: Text(l10n.blurMusicBar, style: _tileTitleStyle()),
-      subtitle: Text(l10n.blurMusicBarDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.blurMusicBarDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.blurMusicBar,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateBlurMusicBar(value);
@@ -288,6 +303,223 @@ class _SkeletonStylePickerCard extends StatelessWidget {
   }
 }
 
+/// Home screen icon (Android), Figma "iPhone 17 - 669": a card with the
+/// current icon in a chip that opens a 4-wide grid. One launcher alias per
+/// icon, switched over the launcher_icon channel (LauncherIcons.kt).
+class AppIconTile extends StatefulWidget implements SettingsStandaloneCard {
+  const AppIconTile({super.key});
+
+  @override
+  State<AppIconTile> createState() => _AppIconTileState();
+}
+
+class _AppIconTileState extends State<AppIconTile> {
+  static const _channel = MethodChannel('com.looper.music/launcher_icon');
+  // Ids match LauncherIcons.kt; previews in assets/icons/launcher/<id>.png.
+  // One row per style (play, peek, headphones), each white, dark, lime,
+  // red as in the design. Rows scroll sideways: add a style's new icons to
+  // the end of its row.
+  static const _rows = [
+    ['light_play', 'dark_play', 'lime_play', 'red_play'],
+    ['white_peek', 'dark_peek', 'lime_peek', 'red_peek'],
+    [
+      'white_headphones',
+      'dark_headphones',
+      'lime_headphones',
+      'red_headphones',
+    ],
+  ];
+  // 'default' (the original icon) stays switchable in the manifest, but is
+  // no longer offered.
+  String _current = 'default';
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _channel.invokeMethod<String>('getIcon').then((id) {
+      if (mounted && id != null) setState(() => _current = id);
+    }, onError: (_) {});
+  }
+
+  String _label(AppLocalizations l10n, String id) {
+    if (id == 'default') return l10n.appIconDefault;
+    final color = switch (id.split('_').first) {
+      'lime' => l10n.appIconLime,
+      'white' || 'light' => l10n.appIconWhite,
+      'red' => l10n.appIconRed,
+      _ => l10n.appIconDark,
+    };
+    if (id.endsWith('headphones')) return l10n.appIconHeadphones(color);
+    if (id.endsWith('play')) return l10n.appIconPlay(color);
+    return color;
+  }
+
+  Future<void> _select(String id) async {
+    if (id == _current) return;
+    AppHaptics.selection();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final previous = _current;
+    setState(() => _current = id);
+    try {
+      await _channel.invokeMethod<void>('setIcon', {'id': id});
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.appIconChanged),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _current = previous);
+    }
+  }
+
+  Widget _icon(String id, double size, double radius) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: Image.asset(
+      'assets/icons/launcher/$id.png',
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    const duration = Duration(milliseconds: 220);
+    return Material(
+      color: kSettingsCard,
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _open,
+            label: '${l10n.appIcon}, ${_label(l10n, _current)}',
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () {
+                AppHaptics.selection();
+                setState(() => _open = !_open);
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 13, 13, 13),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.appIcon,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.settingsStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    // The current icon and a chevron, in a chip.
+                    Container(
+                      height: 42,
+                      padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _icon(_current, 30, 6),
+                          const SizedBox(width: 10),
+                          AnimatedRotation(
+                            turns: _open ? 0.5 : 0,
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            child: const Icon(
+                              LucideIcons.chevronDown,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        height: 1,
+                        margin: const EdgeInsets.symmetric(horizontal: 13),
+                        color: Colors.white.withValues(alpha: 0.04),
+                      ),
+                      const SizedBox(height: 17),
+                      for (final (r, row) in _rows.indexed) ...[
+                        if (r > 0) const SizedBox(height: 14),
+                        SizedBox(
+                          height: 50,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            physics: const LooperScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            itemCount: row.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 16.5),
+                            itemBuilder: (context, i) {
+                              final id = row[i];
+                              return Semantics(
+                                button: true,
+                                selected: id == _current,
+                                label: _label(l10n, id),
+                                excludeSemantics: true,
+                                child: GestureDetector(
+                                  onTap: () => _select(id),
+                                  child: Container(
+                                    foregroundDecoration: id == _current
+                                        ? BoxDecoration(
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 2,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          )
+                                        : null,
+                                    child: _icon(id, 50, 10),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 29),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Light frosted music bar background, as in 2.7.
 class FrostedMusicBarTile extends ConsumerWidget {
   const FrostedMusicBarTile({super.key});
@@ -299,7 +531,10 @@ class FrostedMusicBarTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.snowflake),
       title: Text(l10n.frostedMusicBar, style: _tileTitleStyle()),
-      subtitle: Text(l10n.frostedMusicBarDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.frostedMusicBarDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.frostedMusicBar,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateFrostedMusicBar(value);
@@ -320,7 +555,10 @@ class StatusBarBlurTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.panelTop),
       title: Text(l10n.statusBarBlur, style: _tileTitleStyle()),
-      subtitle: Text(l10n.statusBarBlurDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.statusBarBlurDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.statusBarBlur,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateStatusBarBlur(value);
@@ -341,9 +579,9 @@ class PlayerDynamicBackgroundTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.image),
       title: Text(l10n.playerDynamicBackground, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.playerDynamicBackgroundDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.playerDynamicBackgroundDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.playerDynamicBackground,
       onChanged: (value) {
@@ -365,7 +603,10 @@ class DynamicAccentColorTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.paintBucket),
       title: Text(l10n.dynamicAccentColor, style: _tileTitleStyle()),
-      subtitle: Text(l10n.dynamicAccentColorDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.dynamicAccentColorDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.dynamicAccentColor,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateDynamicAccentColor(value);
@@ -384,7 +625,10 @@ class PureBlackOledTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.moon),
       title: Text(l10n.pureBlackOled, style: _tileTitleStyle()),
-      subtitle: Text(l10n.useAbsoluteBlackBg, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.useAbsoluteBlackBg, style: _tileSubtitleStyle()),
+      ),
       value: settings.darkTheme,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateDarkTheme(value);
@@ -525,7 +769,10 @@ class CustomAccentColorTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.palette),
       title: Text(l10n.customAccentColor, style: _tileTitleStyle()),
-      subtitle: Text(l10n.selectCustomColor, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.selectCustomColor, style: _tileSubtitleStyle()),
+      ),
       trailing: ColorCircle(
         color: settings.accent,
         isSelected:

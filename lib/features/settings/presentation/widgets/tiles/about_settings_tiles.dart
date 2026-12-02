@@ -115,9 +115,12 @@ class OpenSourceLicensesTile extends ConsumerWidget {
           fontWeight: FontWeight.w500,
         ),
       ),
-      subtitle: Text(
-        l10n.openSourceLicensesDesc,
-        style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+      subtitle: settingsDesc(
+        context,
+        Text(
+          l10n.openSourceLicensesDesc,
+          style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+        ),
       ),
       trailing: Icon(
         LucideIcons.chevronRight,
@@ -162,11 +165,14 @@ class GitHubStarTile extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-      subtitle: Text(
-        l10n.supportProjectLove,
-        style: AppFonts.settingsStyle(
-          color: Colors.white.withValues(alpha: 0.4),
-          fontSize: 12,
+      subtitle: settingsDesc(
+        context,
+        Text(
+          l10n.supportProjectLove,
+          style: AppFonts.settingsStyle(
+            color: Colors.white.withValues(alpha: 0.4),
+            fontSize: 12,
+          ),
         ),
       ),
       trailing: Icon(

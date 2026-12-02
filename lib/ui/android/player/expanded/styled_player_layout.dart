@@ -60,6 +60,8 @@ part 'studio_player_layout.dart';
 enum PlayerLayoutStyle {
   studio,
   vista,
+  // Vista with the Immersive toggle on (the toggle and style stay in sync).
+  immersive,
   arc,
   card,
   disc,
@@ -92,7 +94,9 @@ enum PlayerLayoutStyle {
   ].indexOf(name);
 
   /// Studio and its Vista variant share one layout (_StudioLayout).
-  bool get isStudio => this == studio || this == vista;
+  bool get isStudio => this == studio || isVista;
+
+  bool get isVista => this == vista || this == immersive;
 
   bool get isM3Expressive => switch (this) {
     m3wavy || m3scallop || m3clover || m3burst => true,
@@ -104,6 +108,7 @@ enum PlayerLayoutStyle {
     // Linear duplicated Full Bleed; its users now get Studio.
     'linear' || 'studio' => studio,
     'vista' => vista,
+    'immersive' => immersive,
     'card' || 'box' => card,
     'disc' => disc,
     'asymmetric' => asymmetric,
@@ -252,7 +257,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
     final song = widget.song;
     if (widget.style.isStudio) {
       return _StudioLayout(
-        vista: widget.style == PlayerLayoutStyle.vista,
+        vista: widget.style.isVista,
+        immersiveStyle: widget.style == PlayerLayoutStyle.immersive,
         song: song,
         fade: widget.fadeWithSlide,
         decorateArt: (art) => _reportArt(_artGestures(_hero(art))),
@@ -1072,6 +1078,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
           );
         }
 
+        // A new shape per song (Scallop keeps its scalloped edge).
+        final shape = expressiveShapeForSong(song.path, widget.style.shapeSeed);
         Widget body;
         switch (widget.style) {
           case PlayerLayoutStyle.m3scallop:
@@ -1485,7 +1493,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                       _artGestures(
                         _hero(
                           CounterSpinningCloverArt(
+                            key: ValueKey(shape),
                             playing: isPlaying,
+                            shape: shape,
                             child: _artImage(),
                           ),
                         ),
@@ -1836,21 +1846,22 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                               children: [
                                 Expanded(
                                   child: Center(
-                                    child: AspectRatio(
-                                      aspectRatio: 1,
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: 290 * s * artScale,
-                                          maxHeight: 290 * s * artScale,
-                                        ),
+                                    // Max size first: under a tight
+                                    // AspectRatio it was ignored.
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: 290 * s * artScale,
+                                        maxHeight: 290 * s * artScale,
+                                      ),
+                                      child: AspectRatio(
+                                        aspectRatio: 1,
                                         child: _reportArt(
                                           _artGestures(
                                             _hero(
                                               ClipPath(
-                                                clipper:
-                                                    const ExpressiveShapeClipper(
-                                                      ExpressiveArtShape.burst,
-                                                    ),
+                                                clipper: ExpressiveShapeClipper(
+                                                  shape,
+                                                ),
                                                 child: _artImage(),
                                               ),
                                             ),
@@ -1905,9 +1916,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                   width: 56 * s,
                                   height: 56 * s,
                                   child: ClipPath(
-                                    clipper: const ExpressiveShapeClipper(
-                                      ExpressiveArtShape.burst,
-                                    ),
+                                    clipper: ExpressiveShapeClipper(shape),
                                     child: _artImage(),
                                   ),
                                 ),
@@ -2011,10 +2020,6 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
 
           case PlayerLayoutStyle.m3wavy:
           default:
-            final shape = expressiveShapeForSong(
-              song.id,
-              widget.style.shapeSeed,
-            );
             body = Padding(
               padding: EdgeInsets.fromLTRB(
                 28 * s,
@@ -2138,13 +2143,15 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                               children: [
                                 Expanded(
                                   child: Center(
-                                    child: AspectRatio(
-                                      aspectRatio: 1,
-                                      child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxWidth: 334 * s * artScale,
-                                          maxHeight: 334 * s * artScale,
-                                        ),
+                                    // Max size first: under a tight
+                                    // AspectRatio it was ignored.
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: 334 * s * artScale,
+                                        maxHeight: 334 * s * artScale,
+                                      ),
+                                      child: AspectRatio(
+                                        aspectRatio: 1,
                                         child: _reportArt(
                                           _artGestures(
                                             _hero(
@@ -4198,7 +4205,9 @@ Rect styledLandscapeArtRect(
       415.885 * f.s,
       421 * f.s,
     ),
-    PlayerLayoutStyle.studio || PlayerLayoutStyle.vista => Rect.fromLTWH(
+    PlayerLayoutStyle.studio ||
+    PlayerLayoutStyle.vista ||
+    PlayerLayoutStyle.immersive => Rect.fromLTWH(
       f.left + 36 * f.s,
       (h - 346 * f.s) / 2,
       346 * f.s,
@@ -4304,7 +4313,8 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
     final style = widget.style;
     if (style.isStudio) {
       return _StudioLayout(
-        vista: style == PlayerLayoutStyle.vista,
+        vista: style.isVista,
+        immersiveStyle: style == PlayerLayoutStyle.immersive,
         landscape: true,
         song: song,
         fade: widget.fadeWithSlide,
@@ -4720,7 +4730,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
     final fade = widget.fadeWithSlide;
 
     final ExpressiveArtShape shape = expressiveShapeForSong(
-      song.id,
+      song.path,
       style.shapeSeed,
     );
     final bool usesWavySeek =
@@ -4762,13 +4772,13 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           }
           if (style == PlayerLayoutStyle.m3clover) {
             return CounterSpinningCloverArt(
+              key: ValueKey(shape),
               playing: isPlaying,
+              shape: shape,
               child: _artImage(),
             );
           }
-          final artShape = style == PlayerLayoutStyle.m3burst
-              ? ExpressiveArtShape.burst
-              : shape;
+          final artShape = shape;
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 320),
             child: ClipPath(

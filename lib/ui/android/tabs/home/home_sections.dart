@@ -155,11 +155,13 @@ extension _HomeTabSections on _AndroidHomeTabState {
       width: 90,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       child: InkWell(
-        onTap: () async {
-          AppHaptics.light();
-          await ref
-              .read(appNavigationProvider.notifier)
-              .showArtist(artist, subtitle: l10n.artist);
+        onTap: () {
+          final navigation = ref.read(appNavigationProvider.notifier);
+          openArtistOnline(
+            context,
+            artist.name,
+            offline: () => navigation.showArtist(artist, subtitle: l10n.artist),
+          );
         },
         borderRadius: BorderRadius.circular(30),
         child: Column(

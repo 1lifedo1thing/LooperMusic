@@ -467,7 +467,8 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
       PlayerLayoutStyle.arc => BorderRadius.circular(10.s),
       PlayerLayoutStyle.card ||
       PlayerLayoutStyle.studio => BorderRadius.circular(5.s),
-      PlayerLayoutStyle.vista => BorderRadius.zero,
+      PlayerLayoutStyle.vista ||
+      PlayerLayoutStyle.immersive => BorderRadius.zero,
       PlayerLayoutStyle.disc => BorderRadius.circular(28.s),
       PlayerLayoutStyle.asymmetric => BorderRadius.circular(12.s),
       PlayerLayoutStyle.fullbleed => BorderRadius.circular(7.s),

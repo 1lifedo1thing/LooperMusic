@@ -541,6 +541,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SecretBox.CHANNEL)
             .setMethodCallHandler(SecretBox::onMethodCall)
 
+        val launcherIcons = LauncherIcons(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LauncherIcons.CHANNEL)
+            .setMethodCallHandler(launcherIcons::onMethodCall)
+
         val updateChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
         inAppUpdater?.onDestroy() // configureFlutterEngine can run again for the same activity
         val updater = InAppUpdater(this) { updateChannel.invokeMethod("onUpdateDownloaded", null) }

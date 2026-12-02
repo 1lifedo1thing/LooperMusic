@@ -10,6 +10,10 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+/// Overridden by the style picker's preview cards so [PlayerControlIcon]
+/// reflects the previewed style rather than only the saved `playerStyle`.
+final previewPlayerStyleProvider = Provider<String?>((_) => null);
+
 /// An [Icon] that, on the M3 styles with "Styled control icons" on, draws
 /// previous / play / pause / next with the other player styles' designed
 /// icons instead. Any other icon or style renders as a plain [Icon].
@@ -30,9 +34,11 @@ class PlayerControlIcon extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final previewStyle = ref.watch(previewPlayerStyleProvider);
     final on = ref.watch(
       settingsProvider.select(
-        (s) => s.m3StyledIcons && s.playerStyle.startsWith('m3'),
+        (s) =>
+            s.m3StyledIcons && (previewStyle ?? s.playerStyle).startsWith('m3'),
       ),
     );
     final String? asset = !on
@@ -121,15 +127,17 @@ class M3StylePalette {
 /// Shapes from the `.dc.html` specs (`squircle`, `scallop`, `clover`, `burst`, `arch`).
 enum ExpressiveArtShape { squircle, scallop, clover, burst, arch }
 
-/// Deterministic per-song shape for Style 9 (M3 Wavy).
-ExpressiveArtShape expressiveShapeForSong(int songId, int styleSeed) {
+/// Deterministic per-song shape for the M3 Wavy / Clover / Burst styles.
+/// Keyed by [songKey] (the path): unsaved online songs share one id.
+ExpressiveArtShape expressiveShapeForSong(String songKey, int styleSeed) {
   const pool = [
     ExpressiveArtShape.clover,
     ExpressiveArtShape.scallop,
     ExpressiveArtShape.arch,
     ExpressiveArtShape.squircle,
+    ExpressiveArtShape.burst,
   ];
-  final int hash = (songId * 2654435761) ^ (styleSeed * 1597334677);
+  final int hash = (songKey.hashCode * 2654435761) ^ (styleSeed * 1597334677);
   return pool[hash.abs() % pool.length];
 }
 
@@ -226,10 +234,12 @@ class ScallopEdgeClipper extends CustomClipper<Path> {
 class CounterSpinningCloverArt extends StatefulWidget {
   final bool playing;
   final Widget child;
+  final ExpressiveArtShape shape;
   const CounterSpinningCloverArt({
     super.key,
     required this.playing,
     required this.child,
+    this.shape = ExpressiveArtShape.clover,
   });
 
   @override
@@ -280,7 +290,7 @@ class _CounterSpinningCloverArtState extends State<CounterSpinningCloverArt>
         return Transform.rotate(
           angle: angle,
           child: ClipPath(
-            clipper: const ExpressiveShapeClipper(ExpressiveArtShape.clover),
+            clipper: ExpressiveShapeClipper(widget.shape),
             child: Transform.rotate(angle: -angle, child: child),
           ),
         );

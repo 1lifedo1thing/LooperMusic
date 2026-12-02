@@ -1,5 +1,6 @@
 import 'package:looper_player/ui/android/player/expanded/now_playing_gestures_tutorial_sheet.dart';
 import 'package:looper_player/ui/android/player/expanded/now_playing_song_sheet.dart';
+import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/core/utils/ui_scale_steps.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
@@ -419,21 +420,15 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                         AppHaptics.light();
                         showQualityDetailsSheet(context, song);
                       },
-                      // The badge's top margin sits out here so the hero's
-                      // rect is exactly the visible pill.
                       child: Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Hero(
-                          tag: qualityBadgeHeroTag,
-                          // Grows into the details dialog's card and back.
-                          child: QualityBadge(
-                            info: qualityInfo,
-                            style: QualityBadgeStyle.fromSettings(settings),
-                            suspectFake: QualityCheckService.isSuspect(
-                              QualityCheckService.cachedSync(song.path),
-                            ),
-                            margin: EdgeInsets.zero,
+                        child: QualityBadge(
+                          info: qualityInfo,
+                          style: QualityBadgeStyle.fromSettings(settings),
+                          suspectFake: QualityCheckService.isSuspect(
+                            QualityCheckService.cachedSync(song.path),
                           ),
+                          margin: EdgeInsets.zero,
                         ),
                       ),
                     ),
@@ -715,13 +710,18 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                                     .bump();
                               }
 
-                              await ref
-                                  .read(appNavigationProvider.notifier)
-                                  .showArtistNamed(
-                                    artistName,
-                                    subtitle: l10n.artists,
-                                    fallbackArt: song.artPath,
-                                  );
+                              final navigation = ref.read(
+                                appNavigationProvider.notifier,
+                              );
+                              openArtistOnline(
+                                context,
+                                artistName,
+                                offline: () => navigation.showArtistNamed(
+                                  artistName,
+                                  subtitle: l10n.artists,
+                                  fallbackArt: song.artPath,
+                                ),
+                              );
                               if (!context.mounted) return;
                             }
                             if (!enableSlide) {

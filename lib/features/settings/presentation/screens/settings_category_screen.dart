@@ -41,6 +41,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
   /// [showSettingsCategorySheet]).
   final bool sheet;
   final ScrollController? scrollController;
+  final String? playerStyleOverride;
 
   const SettingsCategoryScreen({
     super.key,
@@ -48,6 +49,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
     required this.title,
     this.sheet = false,
     this.scrollController,
+    this.playerStyleOverride,
   });
 
   @override
@@ -72,6 +74,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
     if (categoryId == 'theme') {
       final dynamicTheming = settings.enableDynamicTheming;
       sections = [
+        if (Platform.isAndroid) (title: '', tiles: const [AppIconTile()]),
         (
           title: l10n.themeGroupColors,
           tiles: [
@@ -173,8 +176,8 @@ class SettingsCategoryScreen extends ConsumerWidget {
       ];
       collapsed = {l10n.themeGroupFonts, l10n.sectionHomeRows};
     } else if (categoryId == 'now_playing') {
-      final classic =
-          settings.playerStyle.isEmpty || settings.playerStyle == 'classic';
+      final playerStyle = playerStyleOverride ?? settings.playerStyle;
+      final classic = playerStyle.isEmpty || playerStyle == 'classic';
       const newStyles = {
         'disc',
         'asymmetric',
@@ -185,7 +188,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
         'm3clover',
         'm3burst',
       };
-      final isNewStyle = newStyles.contains(settings.playerStyle);
+      final isNewStyle = newStyles.contains(playerStyle);
       // Arc / linear / card draw their own blurred background and show lyrics from
       // the player menu, so the classic background and line options don't
       // apply there. Dynamic background and the gradient are alternatives:
@@ -196,13 +199,18 @@ class SettingsCategoryScreen extends ConsumerWidget {
         (
           title: l10n.sectionPlayer,
           tiles: [
-            // The style picker's sheet is already on the style screen.
+            // The style picker's sheet is already on the style screen, so omit
+            // the style card itself and show the focused style's options directly.
             if (!sheet) ...[const FluidPlayerTile(), const PlayerStyleTile()],
-            // Classic and Studio / Vista draw the immersive top art.
-            if (classic ||
-                settings.playerStyle == 'studio' ||
-                settings.playerStyle == 'vista')
-              const ImmersiveBackgroundTile(),
+            if (sheet)
+              ...buildPlayerStyleOptionTiles(
+                context,
+                ref,
+                settings,
+                playerStyle,
+              ),
+            // Only Classic has the toggle; Vista / Immersive are styles.
+            if (classic) const ImmersiveBackgroundTile(),
             if (classic || isNewStyle) ...[
               if (classic &&
                   !settings.enableDynamicTheming &&
@@ -224,7 +232,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
               'm3scallop',
               'm3clover',
               'm3burst',
-            }.contains(settings.playerStyle))
+            }.contains(playerStyle))
               Consumer(
                 builder: (context, ref, _) {
                   final scale = ref.watch(playerArtScaleProvider);
@@ -305,8 +313,9 @@ class SettingsCategoryScreen extends ConsumerWidget {
             ref,
             classic: classic,
             studio:
-                settings.playerStyle == 'studio' ||
-                settings.playerStyle == 'vista',
+                playerStyle == 'studio' ||
+                playerStyle == 'vista' ||
+                playerStyle == 'immersive',
           ),
         ),
       ];
@@ -422,14 +431,13 @@ class SettingsCategoryScreen extends ConsumerWidget {
     } else if (categoryId == 'playback') {
       // "Miscellaneous".
       sections = [
+        if (Platform.isAndroid)
+          (title: '', tiles: const [HapticFeedbackTile()]),
         (
           title: l10n.sectionApp,
           tiles: [
             const LanguageTile(),
-            if (Platform.isAndroid) ...[
-              const HapticFeedbackTile(),
-              const StopServiceTile(),
-            ],
+            if (Platform.isAndroid) const StopServiceTile(),
           ],
         ),
         (
@@ -540,141 +548,159 @@ class SettingsCategoryScreen extends ConsumerWidget {
     ];
 
     if (sheet) {
-      return Theme(
-        data: settingsTheme(Theme.of(context)),
-        child: ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 40),
-          physics: const LooperScrollPhysics(),
-          children: [
-            for (final section in sections)
-              _Section(
-                key: ValueKey(section.title),
-                title: section.title,
-                collapsible: collapsed.contains(section.title),
-                children: [
-                  for (final (i, tile) in section.tiles.indexed) ...[
-                    if (i > 0 && tile is! _SubGroup)
-                      const Divider(
-                        height: 1,
-                        indent: 20,
-                        endIndent: 20,
-                        color: kSettingsDivider,
-                      ),
-                    tile,
-                  ],
-                ],
-              ),
-          ],
+      return SettingsDescriptions.always(
+        child: Theme(
+          data: settingsTheme(Theme.of(context)),
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 40),
+            physics: const LooperScrollPhysics(),
+            children: [
+              for (final section in sections)
+                if (_standalone(section.tiles))
+                  ..._standaloneCards(section.tiles)
+                else
+                  _Section(
+                    key: ValueKey(section.title),
+                    title: section.title,
+                    collapsible: collapsed.contains(section.title),
+                    children: [
+                      for (final (i, tile) in section.tiles.indexed) ...[
+                        if (i > 0 && tile is! _SubGroup)
+                          const Divider(
+                            height: 1,
+                            indent: 20,
+                            endIndent: 20,
+                            color: kSettingsDivider,
+                          ),
+                        tile,
+                      ],
+                    ],
+                  ),
+            ],
+          ),
         ),
       );
     }
 
-    return Theme(
-      data: settingsTheme(Theme.of(context)),
-      child: Scaffold(
-        // See the comment on the main SettingsView's Scaffold above - same
-        // reasoning applies here.
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        body: _aboutBackground(
-          categoryId == 'about',
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
-                  child: SettingsHeader(
-                    title: title,
-                    onBack: () {
-                      AppHaptics.light();
-                      // Go through appNavigationProvider (not a raw Navigator
-                      // pop) so its logical history stays in sync with the
-                      // physical route stack -- see showSettingsCategory's
-                      // call site for why that matters for the back button.
-                      ref.read(appNavigationProvider.notifier).goBack();
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22.0,
-                      vertical: 4.0,
+    return SettingsDescriptions(
+      child: Theme(
+        data: settingsTheme(Theme.of(context)),
+        child: Scaffold(
+          // See the comment on the main SettingsView's Scaffold above - same
+          // reasoning applies here.
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          body: _aboutBackground(
+            categoryId == 'about',
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+                    child: SettingsHeader(
+                      title: title,
+                      trailing: categoryId == 'about'
+                          ? null
+                          : const SettingsInfoButton(),
+                      onBack: () {
+                        AppHaptics.light();
+                        // Go through appNavigationProvider (not a raw Navigator
+                        // pop) so its logical history stays in sync with the
+                        // physical route stack -- see showSettingsCategory's
+                        // call site for why that matters for the back button.
+                        ref.read(appNavigationProvider.notifier).goBack();
+                      },
                     ),
-                    physics: const LooperScrollPhysics(),
-                    children: categoryId == 'about'
-                        ? [
-                            const SizedBox(height: 20),
-                            const AboutHeroCard(),
-                            const SizedBox(height: 13),
-                            const IntrinsicHeight(
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    flex: 176,
-                                    child: AboutMaintainersCard(),
-                                  ),
-                                  SizedBox(width: 18),
-                                  Expanded(flex: 164, child: AboutStarsCard()),
-                                ],
-                              ),
-                            ),
-                            const AboutStarstruckCard(),
-                            const SizedBox(height: 14),
-                            const AboutSocialsCard(),
-                            const SizedBox(height: 14),
-                            const AboutKofiCard(),
-                            if (ApkInstaller.supported) ...[
-                              const SizedBox(height: 14),
-                              const CheckForUpdatesTile(card: true),
-                            ],
-                            const SizedBox(height: 14),
-                            AboutLicensesPrivacyCard(
-                              content: [
-                                ...children.sublist(2),
-                                const Divider(
-                                  height: 1,
-                                  indent: 20,
-                                  endIndent: 20,
-                                  color: kSettingsDivider,
-                                ),
-                                const OpenSourceLicensesTile(),
-                              ],
-                            ),
-                            const SizedBox(height: 120),
-                          ]
-                        : sections.isNotEmpty
-                        ? [
-                            for (final section in sections)
-                              _Section(
-                                // Keyed by title so fold state survives the
-                                // list changing above it.
-                                key: ValueKey(section.title),
-                                title: section.title,
-                                collapsible: collapsed.contains(section.title),
-                                children: [
-                                  for (final (i, tile)
-                                      in section.tiles.indexed) ...[
-                                    if (i > 0 && tile is! _SubGroup)
-                                      const Divider(
-                                        height: 1,
-                                        indent: 20,
-                                        endIndent: 20,
-                                        color: kSettingsDivider,
-                                      ),
-                                    tile,
-                                  ],
-                                ],
-                              ),
-                            const SizedBox(height: 120),
-                          ]
-                        : [
-                            _SettingsCard(children: children),
-                            const SizedBox(height: 120),
-                          ],
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22.0,
+                        vertical: 4.0,
+                      ),
+                      physics: const LooperScrollPhysics(),
+                      children: categoryId == 'about'
+                          ? [
+                              const SizedBox(height: 20),
+                              const AboutHeroCard(),
+                              const SizedBox(height: 13),
+                              const IntrinsicHeight(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 176,
+                                      child: AboutMaintainersCard(),
+                                    ),
+                                    SizedBox(width: 18),
+                                    Expanded(
+                                      flex: 164,
+                                      child: AboutStarsCard(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const AboutStarstruckCard(),
+                              const SizedBox(height: 14),
+                              const AboutSocialsCard(),
+                              const SizedBox(height: 14),
+                              const AboutKofiCard(),
+                              if (ApkInstaller.supported) ...[
+                                const SizedBox(height: 14),
+                                const CheckForUpdatesTile(card: true),
+                              ],
+                              const SizedBox(height: 14),
+                              AboutLicensesPrivacyCard(
+                                content: [
+                                  ...children.sublist(2),
+                                  const Divider(
+                                    height: 1,
+                                    indent: 20,
+                                    endIndent: 20,
+                                    color: kSettingsDivider,
+                                  ),
+                                  const OpenSourceLicensesTile(),
+                                ],
+                              ),
+                              const SizedBox(height: 120),
+                            ]
+                          : sections.isNotEmpty
+                          ? [
+                              for (final section in sections)
+                                if (_standalone(section.tiles))
+                                  ..._standaloneCards(section.tiles)
+                                else
+                                  _Section(
+                                    // Keyed by title so fold state survives the
+                                    // list changing above it.
+                                    key: ValueKey(section.title),
+                                    title: section.title,
+                                    collapsible: collapsed.contains(
+                                      section.title,
+                                    ),
+                                    children: [
+                                      for (final (i, tile)
+                                          in section.tiles.indexed) ...[
+                                        if (i > 0 && tile is! _SubGroup)
+                                          const Divider(
+                                            height: 1,
+                                            indent: 20,
+                                            endIndent: 20,
+                                            color: kSettingsDivider,
+                                          ),
+                                        tile,
+                                      ],
+                                    ],
+                                  ),
+                              const SizedBox(height: 120),
+                            ]
+                          : [
+                              _SettingsCard(children: children),
+                              const SizedBox(height: 120),
+                            ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -766,6 +792,18 @@ class _SectionState extends State<_Section> {
   }
 }
 
+bool _standalone(List<Widget> tiles) =>
+    tiles.isNotEmpty && tiles.every((t) => t is SettingsStandaloneCard);
+
+/// Cards that stand alone: spaced like sections, 16 apart (Figma 669).
+List<Widget> _standaloneCards(List<Widget> tiles) => [
+  for (final (i, tile) in tiles.indexed)
+    Padding(
+      padding: EdgeInsets.only(top: i == 0 ? 20 : 16),
+      child: tile,
+    ),
+];
+
 /// Rounded neutral card holding a list of settings tiles.
 class _SettingsCard extends StatelessWidget {
   final List<Widget> children;
@@ -854,6 +892,7 @@ Future<void> showSettingsCategorySheet(
   BuildContext context, {
   required String categoryId,
   required String title,
+  String? playerStyleOverride,
 }) => showModalBottomSheet<void>(
   context: context,
   useRootNavigator: true,
@@ -900,6 +939,7 @@ Future<void> showSettingsCategorySheet(
               title: title,
               sheet: true,
               scrollController: controller,
+              playerStyleOverride: playerStyleOverride,
             ),
           ),
         ],

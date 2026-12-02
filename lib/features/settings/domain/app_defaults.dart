@@ -198,6 +198,7 @@ abstract final class AppDefaults {
   static const double lyricsFontScale = 1.0;
   static const bool keepScreenAwake = true;
   static const bool forceHighRefreshRate = true;
+  static const bool likeCelebrationAnimation = true;
 
   /// The ▶▶ mark from the Home design, drawn in a round header button.
   static const String selectedAvatarAsset = 'looper_mark.svg';

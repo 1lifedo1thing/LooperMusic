@@ -148,7 +148,9 @@ class _Switch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
     secondary: Icon(icon, color: Colors.white70),
     title: Text(title, style: _title()),
-    subtitle: subtitle == null ? null : Text(subtitle!, style: _sub()),
+    subtitle: subtitle == null
+        ? null
+        : settingsDesc(context, Text(subtitle!, style: _sub())),
     value: value,
     onChanged: onChanged,
   );
@@ -290,7 +292,10 @@ class _RefreshTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.refreshCw),
       title: Text(l10n.onlineRefresh, style: _title()),
-      subtitle: Text(l10n.onlineRefreshDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.onlineRefreshDesc, style: _sub()),
+      ),
       onTap: () async {
         await ref.read(onlineHomeProvider.notifier).refresh();
         if (context.mounted) {
@@ -558,7 +563,10 @@ class _TasteTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.onlineYourTaste, style: _title()),
-      subtitle: Text(l10n.onlineYourTasteDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.onlineYourTasteDesc, style: _sub()),
+      ),
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
       onTap: () =>
           Navigator.of(context).push(riseRoute(const TasteProfilesScreen())),
@@ -744,9 +752,12 @@ class _CacheTileState extends State<_CacheTile> {
         return ListTile(
           leading: const Icon(LucideIcons.trash2),
           title: Text(l10n.onlineClearCache, style: _title()),
-          subtitle: Text(
-            '${l10n.onlineCacheUsed('$mb MB')} • ${l10n.onlineClearCacheDesc}',
-            style: _sub(),
+          subtitle: settingsDesc(
+            context,
+            Text(
+              '${l10n.onlineCacheUsed('$mb MB')} • ${l10n.onlineClearCacheDesc}',
+              style: _sub(),
+            ),
           ),
           onTap: () async {
             final confirmed = await showTaskDialog<bool>(
@@ -867,7 +878,10 @@ class _AnimatedArtworkModeTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.animatedArtworks, style: _title()),
-      subtitle: Text(l10n.animatedArtworksDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.animatedArtworksDesc, style: _sub()),
+      ),
       trailing: DropdownButton<AnimatedArtworkMode>(
         value: s.mode,
         underline: const SizedBox.shrink(),
@@ -904,12 +918,15 @@ class _AnimatedArtworkSourceTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.clapperboard),
       title: Text('Artwork Source', style: _title()),
-      subtitle: Text(
-        s.source.usesYoutube
-            ? 'Online songs show their music video (muted, in time with '
-                  'the song when it matches). Uses more data.'
-            : 'Motion covers from Apple Music',
-        style: _sub(),
+      subtitle: settingsDesc(
+        context,
+        Text(
+          s.source.usesYoutube
+              ? 'Online songs show their music video (muted, in time with '
+                    'the song when it matches). Uses more data.'
+              : 'Motion covers from Apple Music',
+          style: _sub(),
+        ),
       ),
       trailing: DropdownButton<AnimatedArtworkSource>(
         value: s.source,
@@ -967,6 +984,14 @@ class ImmersiveBackgroundTile extends ConsumerWidget {
       subtitle: l10n.immersivePlayerBackgroundDesc,
       value: s.immersiveBackground,
       onChanged: (val) {
+        // On Vista / Immersive the toggle switches between the two styles.
+        final style = ref.read(settingsProvider).playerStyle;
+        if (style == 'vista' || style == 'immersive') {
+          ref
+              .read(settingsProvider.notifier)
+              .updatePlayerStyle(val ? 'immersive' : 'vista');
+          return;
+        }
         ref
             .read(animatedArtworkSettingsProvider.notifier)
             .update((curr) => curr.copyWith(immersiveBackground: val));

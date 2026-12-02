@@ -525,6 +525,6 @@ class AppSettings {
   bool? forceHighRefreshRate;
 
   /// Whether liking a song on Now Playing plays the center-screen wavy star
-  /// celebration animation. Null on existing installs, treated as false.
+  /// celebration animation. Null on existing installs, treated as true.
   bool? likeCelebrationAnimation;
 }

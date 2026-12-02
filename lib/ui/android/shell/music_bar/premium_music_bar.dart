@@ -697,9 +697,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     final bool isImmersive =
         styledArt ||
         ref.watch(
-          animatedArtworkSettingsProvider.select(
-            (s) => s.immersiveBackground,
-          ),
+          animatedArtworkSettingsProvider.select((s) => s.immersiveBackground),
         );
     final Rect expandedArtRect = isImmersive
         ? expandedSlotRect
@@ -971,7 +969,12 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               final double stretch = dismissT > 0
                   ? -lerpDouble(_dismissFrom, geometry.dismissTravel, dismissT)!
                   : geometry.stretchOf(r);
-              final double lift = stretch > 0 ? stretch : 0.0;
+              // Whole device pixels: a fractional lift leaves the immersive
+              // art's faded bottom edge mid-pixel, and that row shows as a line.
+              final double dpr = MediaQuery.devicePixelRatioOf(context);
+              final double lift = stretch > 0
+                  ? (stretch * dpr).roundToDouble() / dpr
+                  : 0.0;
               final double hOffset = _miniHorizontalOffset * (1.0 - p);
               final Rect panel = geometry.panelRect(
                 p,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
 import 'package:looper_player/features/settings/presentation/screens/settings_category_screen.dart';
@@ -11,6 +13,7 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/l10n/app_localizations.dart';
 
 import 'android_expanded_player.dart';
+import 'expressive_player_widgets.dart';
 import 'styled_player_layout.dart';
 
 /// Opens the full-screen Player Style picker.
@@ -96,7 +99,10 @@ class PlayerStylePickerScreen extends ConsumerStatefulWidget {
 
 class _PlayerStylePickerScreenState
     extends ConsumerState<PlayerStylePickerScreen> {
-  static const _styles = PlayerLayoutStyle.values;
+  // Studio is hidden from the picker; anyone already on it keeps it.
+  static final _styles = PlayerLayoutStyle.values
+      .where((s) => s != PlayerLayoutStyle.studio)
+      .toList();
   // Figma: 270-wide cards with 30 gaps on a 402 frame.
   static const double _cardFraction = 270 / 402;
   static const double _gapFraction = 30 / 402;
@@ -109,9 +115,12 @@ class _PlayerStylePickerScreenState
   @override
   void initState() {
     super.initState();
-    _initialStyleIndex = PlayerLayoutStyle.fromSetting(
-      ref.read(settingsProvider).playerStyle,
-    ).index;
+    _initialStyleIndex = math.max(
+      0,
+      _styles.indexOf(
+        PlayerLayoutStyle.fromSetting(ref.read(settingsProvider).playerStyle),
+      ),
+    );
     _index = _initialStyleIndex;
   }
 
@@ -150,6 +159,7 @@ class _PlayerStylePickerScreenState
     PlayerLayoutStyle.m3burst => l10n.playerStyleM3Burst,
     PlayerLayoutStyle.studio => l10n.playerStyleStudio,
     PlayerLayoutStyle.vista => l10n.playerStyleVista,
+    PlayerLayoutStyle.immersive => l10n.playerStyleImmersive,
   };
 
   void _save() {
@@ -204,6 +214,7 @@ class _PlayerStylePickerScreenState
                       context,
                       categoryId: 'now_playing',
                       title: l10n.nowPlaying,
+                      playerStyleOverride: _styles[_index].name,
                     ),
                   ),
                 ],
@@ -375,6 +386,7 @@ class _StylePreview extends StatelessWidget {
             data: mq.copyWith(size: frame),
             child: ProviderScope(
               overrides: [
+                previewPlayerStyleProvider.overrideWithValue(style.name),
                 playerArtworkRectProvider.overrideWith(PlayerArtworkRect.new),
                 playerExpandProgressProvider.overrideWith((ref) {
                   final n = ValueNotifier<double>(1.0);

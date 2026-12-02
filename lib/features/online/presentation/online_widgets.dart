@@ -24,6 +24,7 @@ import 'package:looper_player/features/online/presentation/taste_setup_screen.da
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
+import 'package:looper_player/ui/android/shell/android_main_screen.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/ui/android/widgets/library_skeletons.dart';
 import 'package:looper_player/ui/widgets/common/app_skeleton.dart';
@@ -54,6 +55,24 @@ void openOnlineCollection(BuildContext context, OnlineCollection c) {
       ),
     ),
   );
+}
+
+/// Opens the online page of the artist called [name] on the app's page
+/// navigator (so it works from the player too). [offline] runs instead when
+/// no artist turns up, e.g. with no connection.
+void openArtistOnline(
+  BuildContext context,
+  String name, {
+  VoidCallback? offline,
+}) {
+  AppHaptics.light();
+  final navigator =
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(androidNavigatorKeyProvider).currentState ??
+      Navigator.of(context);
+  navigator.push(riseRoute(OnlineArtistByName(name: name, onMissing: offline)));
 }
 
 /// The browse id that opens [c] as a page (editorial playlists browse VL + id).
