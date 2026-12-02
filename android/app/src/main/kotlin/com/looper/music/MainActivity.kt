@@ -152,6 +152,7 @@ class MainActivity : FlutterActivity() {
         volumeChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "get" -> result.success(volumeFraction())
+                "steps" -> result.success(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
                 "set" -> {
                     val f = ((call.arguments as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)
                     val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)

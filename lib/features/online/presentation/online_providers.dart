@@ -280,8 +280,19 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
     await _load(false, mood: newMood, user: true);
   }
 
+  /// When an automatic load last came back with nothing: the next one waits
+  /// a minute instead of redoing every failing search on each trigger.
+  DateTime? _failedAt;
+
   Future<void> load({bool force = false}) {
     if (!force && _loadedThisSlot) return Future.value();
+    final failed = _failedAt;
+    if (!force &&
+        failed != null &&
+        DateTime.now().difference(failed) < const Duration(minutes: 1)) {
+      state = state.copyWith(loading: false);
+      return Future.value();
+    }
     return _running ??= _load(
       force,
       mood: state.activeMood,
@@ -387,12 +398,14 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
 
       if (shelves.isEmpty && forYouSongs.isEmpty) {
         // Keep what is on screen; an empty answer never replaces it.
+        _failedAt = DateTime.now();
         state = state.copyWith(
           loading: false,
           error: StreamUnavailableException('nothing loaded'),
         );
         return;
       }
+      _failedAt = null;
       _loadedAt = DateTime.now();
       // Keep visible Quick Picks stable during background refresh: if we
       // already have items showing, don't swap them out under the user's
@@ -428,6 +441,7 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       });
     } catch (e) {
       LoggerHelper.write('Online home failed', e);
+      _failedAt = DateTime.now();
       state = state.copyWith(loading: false, error: e);
     }
   }

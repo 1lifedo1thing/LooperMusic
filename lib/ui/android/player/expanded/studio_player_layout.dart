@@ -1308,6 +1308,43 @@ class _StudioVolume extends ConsumerStatefulWidget {
 class _StudioVolumeState extends ConsumerState<_StudioVolume> {
   bool _touching = false;
 
+  // Haptics: one detent per Android volume step, whatever the reported
+  // volume lags behind, so a step never ticks twice.
+  int? _step;
+  double _lastV = 0;
+  Duration? _lastAt;
+  final Stopwatch _clock = Stopwatch()..start();
+
+  /// Firmer as the volume rises (a spring tightening), lighter under a fast
+  /// drag, and a hard stop at either end that lands harder the faster it hits.
+  void _feel(double v, double current) {
+    final now = _clock.elapsed;
+    final last = _lastAt;
+    final double dt = last == null
+        ? 1
+        : ((now - last).inMicroseconds / 1e6).clamp(0.008, 1.0);
+    final double speed = last == null ? 0 : (v - _lastV).abs() / dt;
+    _lastV = v;
+    _lastAt = now;
+    final n = _SystemVolume.steps;
+    final step = (v * n).round();
+    final from = _step ?? (current * n).round();
+    _step = step;
+    if (step == from) return;
+    final double fast = (speed / 4).clamp(0.0, 1.0); // 4 = full bar in 1/4 s
+    if (step == 0 || step == n) {
+      AppHaptics.detent(0.7 + 0.3 * fast);
+    } else {
+      AppHaptics.detent((0.2 + 0.55 * v) * (1 - 0.6 * fast));
+    }
+  }
+
+  void _release() => setState(() {
+    _touching = false;
+    _step = null;
+    _lastAt = null;
+  });
+
   @override
   Widget build(BuildContext context) {
     final s = widget.scale;
@@ -1318,14 +1355,12 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
         : ref.watch(playbackProvider.select((p) => p.volume));
     final playback = ref.read(playbackProvider.notifier);
     void setVolume(double v) {
-      // A tick per 1/15 step (Android's media volume steps), a snap at the ends.
-      if ((v * 15).round() != (volume * 15).round()) {
-        v <= 0 || v >= 1 ? AppHaptics.snap() : AppHaptics.selection();
-      }
+      _feel(v, volume);
       system
           ? ref.read(_systemVolumeProvider.notifier).set(v)
           : playback.setVolume(v);
     }
+
     // Right speaker: its two waves light up with the live level.
     Widget wave(String name, double opacity) => AnimatedOpacity(
       opacity: opacity.clamp(0.2, 1.0),
@@ -1335,7 +1370,11 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
     return Row(
       children: [
         GestureDetector(
-          onTap: () => setVolume(0),
+          onTap: () {
+            setVolume(0);
+            _step = null;
+            _lastAt = null;
+          },
           child: SvgPicture.asset('$_icons/studio_vol_lo.svg', height: 18 * s),
         ),
         SizedBox(width: 14 * s),
@@ -1346,8 +1385,8 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
                   setVolume((p.dx / box.maxWidth).clamp(0.0, 1.0));
               return Listener(
                 onPointerDown: (_) => setState(() => _touching = true),
-                onPointerUp: (_) => setState(() => _touching = false),
-                onPointerCancel: (_) => setState(() => _touching = false),
+                onPointerUp: (_) => _release(),
+                onPointerCancel: (_) => _release(),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapUp: (d) => set(d.localPosition),
@@ -1366,7 +1405,11 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
         ),
         SizedBox(width: 14 * s),
         GestureDetector(
-          onTap: () => setVolume(1),
+          onTap: () {
+            setVolume(1);
+            _step = null;
+            _lastAt = null;
+          },
           child: Stack(
             children: [
               SvgPicture.asset('$_icons/studio_vol_spk.svg', height: 18 * s),
@@ -1716,10 +1759,16 @@ class _StudioMenu extends ConsumerWidget {
 class _SystemVolume extends Notifier<double> {
   static const _channel = MethodChannel('com.looper.music/volume');
 
+  /// The phone's media volume steps (15 on most phones, 16 on some).
+  static int steps = 15;
+
   @override
   double build() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'changed') state = (call.arguments as num).toDouble();
+    });
+    _channel.invokeMethod<int>('steps').then((n) {
+      if (n != null && n > 0) steps = n;
     });
     _channel.invokeMethod<double>('get').then((v) {
       if (v != null) state = v;

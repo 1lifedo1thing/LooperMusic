@@ -150,7 +150,19 @@ class InnerTube {
   String get country => _country;
   String get language => _language;
 
+  /// Regions YouTube Music answers every call from with 400 "invalid
+  /// argument" (checked 2026-12-02); they get US content instead.
+  /// shortcut: a fixed list, add to it if a region's logs show search 400s.
+  static const _unsupportedRegions = {
+    'AF', 'CN', 'CU', 'ER', 'IR', 'KP', 'MM', 'SD', 'SS', 'SY', 'TM', //
+  };
+
   String get _country {
+    final c = _rawCountry;
+    return _unsupportedRegions.contains(c) ? 'US' : c;
+  }
+
+  String get _rawCountry {
     final configured = OnlineSettingsNotifier.current.contentRegion;
     if (configured != null && RegExp(r'^[A-Z]{2}$').hasMatch(configured)) {
       return configured;
@@ -369,8 +381,8 @@ class InnerTube {
   /// responses don't drop frames while scrolling.
   static Future<Map<String, dynamic>> _decodeJsonMap(String raw) =>
       raw.length > 16384
-          ? Isolate.run(() => jsonDecode(raw) as Map<String, dynamic>)
-          : Future.value(jsonDecode(raw) as Map<String, dynamic>);
+      ? Isolate.run(() => jsonDecode(raw) as Map<String, dynamic>)
+      : Future.value(jsonDecode(raw) as Map<String, dynamic>);
 
   String _nonce(int n) {
     const abc =

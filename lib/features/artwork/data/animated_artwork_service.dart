@@ -194,8 +194,21 @@ class AnimatedArtworkService {
 
   AnimatedArtwork? getCachedSync(String key) {
     final inMem = _memoryCache[key];
-    if (inMem != null && !inMem.isExpired) return inMem;
+    if (inMem != null && !inMem.isExpired) return _existing(inMem);
     return null;
+  }
+
+  /// [a] without the cached files Android has since deleted (the cache folder
+  /// is cleared whenever it likes): a missing file left the still cover up on
+  /// the first play, while the video quietly downloaded again for the next.
+  AnimatedArtwork _existing(AnimatedArtwork a) {
+    bool gone(String? path) =>
+        path != null && path.isNotEmpty && !File(path).existsSync();
+    if (!gone(a.localPathSquare) && !gone(a.localPathTall)) return a;
+    final json = a.toJson();
+    if (gone(a.localPathSquare)) json['localPathSquare'] = null;
+    if (gone(a.localPathTall)) json['localPathTall'] = null;
+    return _memoryCache[a.key] = AnimatedArtwork.fromJson(json);
   }
 
   String keyForSong(Song song) {
@@ -215,7 +228,7 @@ class AnimatedArtworkService {
 
   Future<AnimatedArtwork?> getCached(String key) async {
     final inMem = _memoryCache[key];
-    if (inMem != null && !inMem.isExpired) return inMem;
+    if (inMem != null && !inMem.isExpired) return _existing(inMem);
 
     final index = await LocalJsonStore.read(_indexKey);
     if (index is Map && index.containsKey(key)) {
@@ -224,7 +237,7 @@ class AnimatedArtworkService {
       );
       if (!entry.isExpired) {
         _memoryCache[key] = entry;
-        return entry;
+        return _existing(entry);
       }
     }
     return null;
