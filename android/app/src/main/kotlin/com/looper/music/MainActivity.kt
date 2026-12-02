@@ -518,6 +518,36 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.success(false)
                 }
+            } else if (call.method == "networkInfo") {
+                // For the logs: what the active network is (VPN included) and
+                // whether Android has confirmed it reaches the internet.
+                try {
+                    val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+                        as android.net.ConnectivityManager
+                    val net = cm.activeNetwork
+                    val caps = net?.let { cm.getNetworkCapabilities(it) }
+                    if (caps == null) {
+                        result.success("none")
+                    } else {
+                        val kinds = listOf(
+                            "wifi" to android.net.NetworkCapabilities.TRANSPORT_WIFI,
+                            "cellular" to android.net.NetworkCapabilities.TRANSPORT_CELLULAR,
+                            "vpn" to android.net.NetworkCapabilities.TRANSPORT_VPN,
+                            "ethernet" to android.net.NetworkCapabilities.TRANSPORT_ETHERNET,
+                        ).filter { caps.hasTransport(it.second) }.joinToString("+") { it.first }
+                        val validated = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        val dns = cm.getLinkProperties(net)?.let { lp ->
+                            if (Build.VERSION.SDK_INT >= 28 && lp.isPrivateDnsActive)
+                                "private(${lp.privateDnsServerName ?: "auto"})" else "plain"
+                        } ?: "?"
+                        result.success(
+                            "${kinds.ifEmpty { "other" }} validated=$validated " +
+                                "metered=${cm.isActiveNetworkMetered} dns=$dns",
+                        )
+                    }
+                } catch (e: Exception) {
+                    result.success("unknown (${e.javaClass.simpleName})")
+                }
             } else if (call.method == "deviceCountry") {
                 // SIM country, then network country: the real region even when
                 // the phone language is e.g. English (US). Needs no permission.

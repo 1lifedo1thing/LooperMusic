@@ -391,11 +391,15 @@ class InnerTube {
       }
       if (triedPlain && res.statusCode != 200) _plainLocale = false;
       if (triedPlain && res.statusCode == 200) {
-        LoggerHelper.write('InnerTube: locale refused, using en / US');
+        LoggerHelper.write(
+          'InnerTube: locale refused (locale=${Platform.localeName}, '
+          'simCountry=${OnlineSettingsNotifier.deviceCountry}), using en / US',
+        );
       }
       if (res.statusCode != 200) {
         throw InnerTubeException(
-          '$endpoint: ${res.body.length > 200 ? res.body.substring(0, 200) : res.body}',
+          '$endpoint (hl=$_language gl=$_country): '
+          '${res.body.length > 200 ? res.body.substring(0, 200) : res.body}',
           status: res.statusCode,
         );
       }

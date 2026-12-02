@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
+import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 
@@ -172,6 +173,16 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
     }
     final raw = await LocalJsonStore.read(_key);
     if (raw is Map) state = current = OnlineSettings.fromJson(raw);
+    final s = current;
+    // Once per launch: what online music sends YouTube and over what
+    // network, so a user's log alone shows locale or VPN causes.
+    LoggerHelper.write(
+      'Diagnostics: os=${Platform.operatingSystemVersion}, '
+      'locale=${Platform.localeName}, simCountry=$deviceCountry, '
+      'contentRegion=${s.contentRegion}, contentLanguage=${s.contentLanguage}, '
+      'online=${s.enabled}, useAccount=${s.useAccount}, '
+      'network=${await networkInfo()}',
+    );
   }
 
   Future<void> update(OnlineSettings Function(OnlineSettings) change) async {
@@ -216,6 +227,17 @@ Future<bool> isNetworkMetered() async {
         false;
   } catch (_) {
     return false;
+  }
+}
+
+/// The active network for the logs, e.g. "wifi+vpn validated=true
+/// metered=false dns=plain"; "none" when there is none.
+Future<String> networkInfo() async {
+  if (!Platform.isAndroid) return 'n/a';
+  try {
+    return await _networkChannel.invokeMethod<String>('networkInfo') ?? '?';
+  } catch (e) {
+    return 'unknown ($e)';
   }
 }
 

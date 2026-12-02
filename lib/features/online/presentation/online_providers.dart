@@ -399,6 +399,9 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       if (shelves.isEmpty && forYouSongs.isEmpty) {
         // Keep what is on screen; an empty answer never replaces it.
         _failedAt = DateTime.now();
+        LoggerHelper.write(
+          'Online home: nothing loaded (network: ${await networkInfo()})',
+        );
         state = state.copyWith(
           loading: false,
           error: StreamUnavailableException('nothing loaded'),
@@ -440,7 +443,10 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
         'moods': [for (final m in nextMoods) m.toJson()],
       });
     } catch (e) {
-      LoggerHelper.write('Online home failed', e);
+      LoggerHelper.write(
+        'Online home failed (network: ${await networkInfo()})',
+        e,
+      );
       _failedAt = DateTime.now();
       state = state.copyWith(loading: false, error: e);
     }
