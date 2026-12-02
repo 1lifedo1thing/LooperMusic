@@ -1308,6 +1308,11 @@ class _StudioVolume extends ConsumerStatefulWidget {
 class _StudioVolumeState extends ConsumerState<_StudioVolume> {
   bool _touching = false;
 
+  /// The finger's value while dragging. Android stores the volume in whole
+  /// steps and reports the rounded value back, so drawing the reported one
+  /// made the bar jump between the finger and the nearest step.
+  double? _dragValue;
+
   // Haptics: one detent per Android volume step, whatever the reported
   // volume lags behind, so a step never ticks twice.
   int? _step;
@@ -1341,6 +1346,7 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
 
   void _release() => setState(() {
     _touching = false;
+    _dragValue = null;
     _step = null;
     _lastAt = null;
   });
@@ -1350,9 +1356,10 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
     final s = widget.scale;
     // Android: the phone's media volume; elsewhere the player's own.
     final system = Platform.isAndroid;
-    final volume = system
+    final reported = system
         ? ref.watch(_systemVolumeProvider)
         : ref.watch(playbackProvider.select((p) => p.volume));
+    final volume = _dragValue ?? reported;
     final playback = ref.read(playbackProvider.notifier);
     void setVolume(double v) {
       _feel(v, volume);
@@ -1381,8 +1388,12 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
-              void set(Offset p) =>
-                  setVolume((p.dx / box.maxWidth).clamp(0.0, 1.0));
+              void set(Offset p) {
+                final v = (p.dx / box.maxWidth).clamp(0.0, 1.0);
+                setVolume(v);
+                if (_touching) setState(() => _dragValue = v);
+              }
+
               return Listener(
                 onPointerDown: (_) => setState(() => _touching = true),
                 onPointerUp: (_) => _release(),
