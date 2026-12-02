@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:http/http.dart' as http;
+import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
@@ -157,7 +158,14 @@ class InnerTube {
     'AF', 'CN', 'CU', 'ER', 'IR', 'KP', 'MM', 'SD', 'SS', 'SY', 'TM', //
   };
 
+  /// Set once a call came back 400 "invalid argument" with the device's
+  /// language / region and went through as en / US: YouTube Music refuses
+  /// many locales (Maori, en-NZ, Samoan...), and a list would keep missing
+  /// some. For the rest of the session every call goes out as en / US.
+  bool _plainLocale = false;
+
   String get _country {
+    if (_plainLocale) return 'US';
     final c = _rawCountry;
     return _unsupportedRegions.contains(c) ? 'US' : c;
   }
@@ -178,6 +186,7 @@ class InnerTube {
   }
 
   String get _language {
+    if (_plainLocale) return 'en';
     final configured = OnlineSettingsNotifier.current.contentLanguage;
     if (configured != null && configured.isNotEmpty) {
       return configured.toLowerCase();
@@ -325,21 +334,23 @@ class InnerTube {
     }
     if (automatic && onHold) throw OnlineHoldException();
     final vd = await visitorData();
-    final payload = {
-      'context': {
-        'client': {
-          'clientName': 'WEB_REMIX',
-          'clientVersion': InnerTubeClients.remixVersion,
-          'hl': _language,
-          'gl': _country,
-          'visitorData': vd,
-        },
-      },
-      ...body,
-    };
     // Signed in, the account's headers ride along; a 401 gets one retry
     // after the account refreshes its token.
-    for (var retried = false; ; retried = true) {
+    var retried = false;
+    var triedPlain = false;
+    while (true) {
+      final payload = {
+        'context': {
+          'client': {
+            'clientName': 'WEB_REMIX',
+            'clientVersion': InnerTubeClients.remixVersion,
+            'hl': _language,
+            'gl': _country,
+            'visitorData': vd,
+          },
+        },
+        ...body,
+      };
       final auth = await AccountAuth.instance.headers();
       final res = await client
           .post(
@@ -365,7 +376,22 @@ class InnerTube {
           auth.isNotEmpty &&
           !retried &&
           await AccountAuth.instance.recover()) {
+        retried = true;
         continue;
+      }
+      // The device's locale refused: one more try as en / US, kept for the
+      // session only if that one goes through.
+      if (res.statusCode == 400 &&
+          !_plainLocale &&
+          !triedPlain &&
+          res.body.contains('INVALID_ARGUMENT')) {
+        triedPlain = true;
+        _plainLocale = true;
+        continue;
+      }
+      if (triedPlain && res.statusCode != 200) _plainLocale = false;
+      if (triedPlain && res.statusCode == 200) {
+        LoggerHelper.write('InnerTube: locale refused, using en / US');
       }
       if (res.statusCode != 200) {
         throw InnerTubeException(
