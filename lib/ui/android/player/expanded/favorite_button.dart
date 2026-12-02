@@ -226,6 +226,17 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     super.dispose();
   }
 
+  // Minimizing the player mutes its tickers while it stays mounted, which
+  // would freeze the root-overlay star mid-flight; drop it instead.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_overlayEntry != null && !TickerMode.valuesOf(context).enabled) {
+      _inFlight = false; // already rebuilding; no setState needed
+      _removeOverlay();
+    }
+  }
+
   Offset? _currentSlotCenter() {
     final box = _slotKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || !box.attached) return null;
