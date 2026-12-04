@@ -23,6 +23,7 @@ import 'package:looper_player/ui/widgets/common/mochy_card_row.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
+import 'package:looper_player/ui/widgets/sheets/support_us_sheet.dart';
 
 import '../../widgets/settings_widgets.dart';
 import '../../widgets/tiles/theme/theme_settings_tiles.dart';
@@ -37,8 +38,6 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 export '../settings_category_screen.dart';
 
 part 'settings_view.g.dart';
-part 'pulsing_heart.dart';
-part 'support_us_dialog.dart';
 part 'settings_search.dart';
 part 'settings_category_group.dart';
 

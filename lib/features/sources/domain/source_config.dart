@@ -3,6 +3,7 @@ enum SourceKind {
   addon(needsServer: true, canServeLossless: true),
   subsonic(needsServer: true, canServeLossless: true),
   jellyfin(needsServer: true, canServeLossless: true),
+  jiosaavn(needsServer: false, canServeLossless: false),
   youtube(needsServer: false, canServeLossless: false);
 
   const SourceKind({required this.needsServer, required this.canServeLossless});
@@ -137,6 +138,9 @@ class SourceConfig {
   /// Fixed id for the built-in YouTube source.
   static const youtubeId = 'youtube';
 
+  /// Fixed id for the built-in JioSaavn source.
+  static const jiosaavnId = 'jiosaavn';
+
   /// 8 chars `[a-z0-9]` (never `:`), or `youtube` for the built-in source.
   final String id;
   final SourceKind kind;
@@ -152,6 +156,9 @@ class SourceConfig {
   final AddonPolicy? policy;
 
   bool get isYouTube => id == youtubeId;
+
+  /// Built in: no server, no editor, cannot be removed.
+  bool get isBuiltIn => isYouTube || id == jiosaavnId;
 
   bool get canServeLossless {
     if (!kind.canServeLossless) return false;
@@ -225,6 +232,14 @@ class SourceConfig {
     kind: SourceKind.youtube,
     label: 'YouTube Music',
     enabled: true,
+  );
+
+  /// Off until the user turns it on; 320 kbps AAC beats YouTube's ~160 Opus.
+  static const jiosaavnDefault = SourceConfig(
+    id: jiosaavnId,
+    kind: SourceKind.jiosaavn,
+    label: 'JioSaavn',
+    enabled: false,
   );
 }
 

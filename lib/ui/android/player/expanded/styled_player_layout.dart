@@ -861,6 +861,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
     final blackBg = ref.watch(
       settingsProvider.select((s) => s.cardBlackBackground),
     );
+    final accentBg = ref.watch(
+      settingsProvider.select((s) => s.cardAccentBackground),
+    );
     final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlaying));
     final isStarred = ref.watch(
       playbackProvider.select(
@@ -2402,6 +2405,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
             fade(
               blackBg
                   ? const ColoredBox(color: Colors.black)
+                  // Accent / Gradient: the same background the other styles draw.
+                  : accentBg
+                  ? _buildStyledBackground(context, ref, song, widget.style)
                   : RepaintBoundary(
                       child: Stack(
                         fit: StackFit.expand,
@@ -4812,6 +4818,9 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
     final blackBg = ref.watch(
       settingsProvider.select((s) => s.cardBlackBackground),
     );
+    final accentBg = ref.watch(
+      settingsProvider.select((s) => s.cardAccentBackground),
+    );
     final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlaying));
     final isStarred = ref.watch(
       playbackProvider.select(
@@ -4932,6 +4941,9 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
             fade(
               blackBg
                   ? const ColoredBox(color: Colors.black)
+                  // Accent / Gradient: the same background the other styles draw.
+                  : accentBg
+                  ? _buildStyledBackground(context, ref, song, style)
                   : RepaintBoundary(
                       child: Stack(
                         fit: StackFit.expand,

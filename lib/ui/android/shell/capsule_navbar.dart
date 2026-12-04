@@ -145,7 +145,7 @@ class _CapsuleTab extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SvgPicture.asset(
-                  iconPath,
+                  selected ? AppIcons.active(iconPath) : iconPath,
                   width: 20,
                   height: 20,
                   colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),

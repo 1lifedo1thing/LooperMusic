@@ -77,7 +77,9 @@ class MinimalNavbar extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         SvgPicture.asset(
-                          items[i].$1,
+                          currentIndex == i
+                              ? AppIcons.active(items[i].$1)
+                              : items[i].$1,
                           width: 23,
                           height: 23,
                           colorFilter: ColorFilter.mode(

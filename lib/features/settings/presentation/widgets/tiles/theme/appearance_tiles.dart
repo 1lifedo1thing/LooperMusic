@@ -328,6 +328,7 @@ class NavbarStyleTile extends ConsumerWidget implements SettingsStandaloneCard {
       (NavbarStyle.classic, l10n.navbarStyleClassic),
       (NavbarStyle.capsule, l10n.navbarStyleCapsule),
       (NavbarStyle.minimal, l10n.navbarStyleMinimal),
+      (NavbarStyle.dock, l10n.navbarStyleDock),
     ];
     return _SkeletonStylePickerCard(
       icon: LucideIcons.navigation,

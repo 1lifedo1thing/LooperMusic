@@ -16,7 +16,7 @@ class SourcesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final configs = ref.watch(sourceRegistryProvider);
     final settings = ref.watch(sourceSettingsProvider);
-    final hasLosslessAbove = SourceRegistry.instance.hasLosslessAboveYouTube;
+    final hasLosslessAbove = SourceRegistry.instance.hasBetterAboveYouTube;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
@@ -124,7 +124,7 @@ class SourcesScreen extends ConsumerWidget {
                 style: AppFonts.settingsStyle(color: Colors.white),
               ),
               subtitle: Text(
-                'When a source above YouTube has the same recording',
+                'When a source above YouTube has the same recording in better quality',
                 style: AppFonts.settingsStyle(
                   color: Colors.white54,
                   fontSize: 12,
@@ -152,6 +152,8 @@ class _SourceRow extends ConsumerWidget {
     final host = Uri.tryParse(config.baseUrl)?.host ?? '';
     final subtitle = config.isYouTube
         ? 'Built in'
+        : config.kind == SourceKind.jiosaavn
+        ? 'Built in · up to 320 kbps AAC'
         : [
             if (host.isNotEmpty) host,
             config.kind.name,
@@ -212,7 +214,7 @@ class _SourceRow extends ConsumerWidget {
                     .update(config.copyWith(enabled: v));
               },
             ),
-      onTap: config.isYouTube
+      onTap: config.isBuiltIn
           ? null
           : () {
               Navigator.of(context).push(

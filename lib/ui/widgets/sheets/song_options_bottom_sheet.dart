@@ -1,5 +1,6 @@
 import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/ui/widgets/common/queue_add_icon.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/responsive.dart';
@@ -9,6 +10,7 @@ import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:looper_player/core/utils/song_metadata.dart';
@@ -956,204 +958,246 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     final bool useBlur = ref.watch(
       settingsProvider.select((s) => s.sheetShouldBlur),
     );
-    Widget body = Container(
-      decoration: BoxDecoration(
-        color: useBlur
-            ? Colors.black.withValues(alpha: 0.6)
-            : const Color(0xFF080808),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 15),
-            const SheetDragHandle(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
-              child: Row(
-                children: [
-                  SongArtwork(
-                    song: song,
-                    showIndicator: false,
-                    size: 52,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
+    final Color sheetColor = useBlur
+        ? Colors.black.withValues(alpha: 0.6)
+        : const Color(0xFF080808);
+    final double blurSigma = useBlur
+        ? ref.watch(settingsProvider.select((s) => s.sheetBlurSigma))
+        : 0;
+
+    return _TwoStopSheet(
+      builder: (controller, contentKey) {
+        Widget body = Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: sheetColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Stack(
+              children: [
+                // Header and options scroll together under the pinned handle
+                // (Figma Frame 68016).
+                _ScrollFade(
+                  controller: controller,
+                  color: sheetColor,
+                  // Translucent blur sheet: fade the content itself, an
+                  // overlay band would only half hide it.
+                  mask: useBlur,
+                  child: SingleChildScrollView(
+                    controller: controller,
+                    physics: const LooperScrollPhysics(),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      key: contentKey,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final (text, alpha) in [
-                          (song.title, 1.0),
-                          (artistAlbumLabel(song, l10n, showAlbum: false), 0.3),
-                        ])
-                          Text(
-                            text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Space Grotesk',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 18,
-                              height: 23 / 18,
-                              letterSpacing: -0.36,
-                              color: Colors.white.withValues(alpha: alpha),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  InfoCircleButton(
-                    tooltip: l10n.songDetails,
-                    onTap: () {
-                      AppHaptics.light();
-                      Navigator.pop(context);
-                      showModalBottomSheet(
-                        context: parentContext,
-                        useRootNavigator: true,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) =>
-                            SongDetailsBottomSheet(song: song),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              height: 1,
-              margin: const EdgeInsets.symmetric(horizontal: 30),
-              color: Colors.white.withValues(alpha: 0.02),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                physics: const LooperScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 37),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _gridTile(
-                            _svg('menu_playlist'),
-                            l10n.addToPlaylists,
-                            () {
-                              AppHaptics.light();
-                              Navigator.pop(context);
-                              _showPlaylistSelector(parentContext, l10n);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(child: download),
-                        if (showEqualizerAndTechnicalInfoOptions) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _gridTile(
-                              _svg('menu_eq'),
-                              l10n.equalizer,
-                              () {
-                                AppHaptics.light();
-                                Navigator.pop(context);
-                                Navigator.push(
-                                  parentContext,
-                                  riseRoute(const AndroidEqualizerScreen()),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 13),
-                    _ArtworkCard(song: song, label: _label),
-                    for (final row in rows) ...[
-                      const SizedBox(height: 13),
-                      row,
-                    ],
-                    if (canEdit || canDelete) ...[
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          if (canEdit)
-                            Expanded(
-                              flex: 234,
-                              child: _rowTile(
-                                _svg('menu_edit'),
-                                l10n.editSongInfo,
-                                () {
-                                  AppHaptics.light();
-                                  Navigator.pop(context);
-                                  _showEditSongSheet(parentContext, ref);
-                                },
+                        const SizedBox(height: 22), // handle: 15 + 7
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
+                          child: Row(
+                            children: [
+                              SongArtwork(
+                                song: song,
+                                showIndicator: false,
+                                size: 52,
+                                borderRadius: BorderRadius.circular(5),
                               ),
-                            ),
-                          if (canEdit && canDelete) const SizedBox(width: 9),
-                          if (canDelete)
-                            Expanded(
-                              flex: 115,
-                              child: _rowTile(
-                                _svg('menu_delete'),
-                                l10n.delete,
-                                () {
-                                  AppHaptics.warning();
-                                  Navigator.pop(context);
-                                  _showDeleteDialog(parentContext, ref);
-                                },
-                                border: Border.all(
-                                  color: const Color(0x05FFAAAA),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final (text, alpha) in [
+                                      (song.title, 1.0),
+                                      (
+                                        artistAlbumLabel(
+                                          song,
+                                          l10n,
+                                          showAlbum: false,
+                                        ),
+                                        0.3,
+                                      ),
+                                    ])
+                                      Text(
+                                        text,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Space Grotesk',
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 18,
+                                          height: 23 / 18,
+                                          letterSpacing: -0.36,
+                                          color: Colors.white.withValues(
+                                            alpha: alpha,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
+                              InfoCircleButton(
+                                tooltip: l10n.songDetails,
+                                onTap: () {
+                                  AppHaptics.light();
+                                  Navigator.pop(context);
+                                  showModalBottomSheet(
+                                    context: parentContext,
+                                    useRootNavigator: true,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) =>
+                                        SongDetailsBottomSheet(song: song),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          height: 1,
+                          margin: const EdgeInsets.symmetric(horizontal: 30),
+                          color: Colors.white.withValues(alpha: 0.02),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 37),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _gridTile(
+                                      _svg('menu_playlist'),
+                                      l10n.addToPlaylists,
+                                      () {
+                                        AppHaptics.light();
+                                        Navigator.pop(context);
+                                        _showPlaylistSelector(
+                                          parentContext,
+                                          l10n,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: download),
+                                  if (showEqualizerAndTechnicalInfoOptions) ...[
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: _gridTile(
+                                        _svg('menu_eq'),
+                                        l10n.equalizer,
+                                        () {
+                                          AppHaptics.light();
+                                          Navigator.pop(context);
+                                          Navigator.push(
+                                            parentContext,
+                                            riseRoute(
+                                              const AndroidEqualizerScreen(),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 13),
+                              _ArtworkCard(song: song, label: _label),
+                              for (final row in rows) ...[
+                                const SizedBox(height: 13),
+                                row,
+                              ],
+                              if (canEdit || canDelete) ...[
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    if (canEdit)
+                                      Expanded(
+                                        flex: 234,
+                                        child: _rowTile(
+                                          _svg('menu_edit'),
+                                          l10n.editSongInfo,
+                                          () {
+                                            AppHaptics.light();
+                                            Navigator.pop(context);
+                                            _showEditSongSheet(
+                                              parentContext,
+                                              ref,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    if (canEdit && canDelete)
+                                      const SizedBox(width: 9),
+                                    if (canDelete)
+                                      Expanded(
+                                        flex: 115,
+                                        child: _rowTile(
+                                          _svg('menu_delete'),
+                                          l10n.delete,
+                                          () {
+                                            AppHaptics.warning();
+                                            Navigator.pop(context);
+                                            _showDeleteDialog(
+                                              parentContext,
+                                              ref,
+                                            );
+                                          },
+                                          border: Border.all(
+                                            color: const Color(0x05FFAAAA),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                const Positioned(
+                  top: 15,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(child: SheetDragHandle()),
+                ),
+              ],
+            ),
+          ),
+        );
+
+        if (useBlur) {
+          body = RepaintBoundary(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                child: body,
               ),
             ),
-          ],
-        ),
-      ),
+          );
+        }
+
+        if (isWide) {
+          body = Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: body,
+            ),
+          );
+        }
+
+        return body;
+      },
     );
-
-    // At most 60% of the screen; the options below the header scroll.
-    body = ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-      ),
-      child: body,
-    );
-
-    if (useBlur) {
-      final blurSigma = ref.watch(
-        settingsProvider.select((s) => s.sheetBlurSigma),
-      );
-      body = RepaintBoundary(
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            child: body,
-          ),
-        ),
-      );
-    }
-
-    if (isWide) {
-      body = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: body,
-        ),
-      );
-    }
-
-    return body;
   }
 }
 
@@ -1242,4 +1286,157 @@ class _ArtworkCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Opens at 60 % of the screen (less when the options fit), drags up to
+/// 95 % and then scrolls; pulled below the resting stop it closes (the
+/// bottom sheet pops when the inner sheet reaches its min size).
+class _TwoStopSheet extends StatefulWidget {
+  const _TwoStopSheet({required this.builder});
+
+  final Widget Function(ScrollController controller, GlobalKey contentKey)
+  builder;
+
+  @override
+  State<_TwoStopSheet> createState() => _TwoStopSheetState();
+}
+
+class _TwoStopSheetState extends State<_TwoStopSheet>
+    with SingleTickerProviderStateMixin {
+  static const _restSize = 0.6;
+  static const _maxSize = 0.95;
+
+  final _contentKey = GlobalKey();
+  // The sheet's own drag, as 0..1 of the resting stop: with the route's
+  // animation it drives the handle bend and the page zoom behind.
+  late final _extent = AnimationController(vsync: this, value: 1);
+  Animation<double>? _progress;
+  double _fit = _maxSize;
+
+  double get _rest => math.min(_restSize, _fit);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (_progress == null && route?.animation != null) {
+      _progress = AnimationMin<double>(route!.animation!, _extent);
+      SheetBackdrop.setProgress(route, _progress!);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  // Short option lists get a content-sized sheet instead of blank space.
+  void _measure() {
+    final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
+    if (!mounted || box == null || !box.hasSize) return;
+    final media = MediaQuery.of(context);
+    final fit = (box.size.height + media.padding.bottom) / media.size.height;
+    if (fit < _maxSize) setState(() => _fit = fit);
+  }
+
+  bool _onExtent(DraggableScrollableNotification n) {
+    _extent.value = (n.extent / _rest).clamp(0.0, 1.0);
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _extent.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<DraggableScrollableNotification>(
+        onNotification: _onExtent,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: _rest,
+          minChildSize: 0,
+          maxChildSize: _fit,
+          snap: true,
+          snapSizes: _rest < _fit ? [_rest] : null,
+          builder: (context, controller) => SheetProgress(
+            progress: _progress,
+            child: widget.builder(controller, _contentKey),
+          ),
+        ),
+      );
+}
+
+/// Once the content scrolls, it fades out under the pinned handle: a 61 dp
+/// band from the sheet colour to clear (Figma Frame 68016). Nothing at the
+/// top, so the resting sheet looks as before.
+class _ScrollFade extends StatelessWidget {
+  const _ScrollFade({
+    required this.controller,
+    required this.color,
+    required this.mask,
+    required this.child,
+  });
+
+  static const _height = 61.0;
+
+  final ScrollController controller;
+  final Color color;
+  final bool mask;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    child: child,
+    builder: (context, child) {
+      final t = controller.hasClients
+          ? (controller.offset / 20).clamp(0.0, 1.0)
+          : 0.0;
+      if (mask) {
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 1 - t),
+              Colors.white,
+            ],
+            stops: [0, math.min(1, _height / rect.height)],
+          ).createShader(rect),
+          child: child,
+        );
+      }
+      return Stack(
+        children: [
+          child!,
+          if (t > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: _height,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: t,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [color, color.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/services/orientation_policy.dart';
@@ -251,6 +252,7 @@ class MyApp extends ConsumerWidget {
         navigatorObservers: [
           ...AppAmbitReporter.navigatorObservers,
           ActivityNavObserver('root'),
+          SheetBackdrop.observer,
         ],
         scaffoldMessengerKey: scaffoldMessengerKey,
         debugShowCheckedModeBanner: false,
@@ -304,7 +306,7 @@ class MyApp extends ConsumerWidget {
           scale: settings?.desktopUiScale ?? 1.0,
           child: child!,
         ),
-        home: buildHome(),
+        home: SheetBackdrop(child: buildHome()),
       );
     }
 

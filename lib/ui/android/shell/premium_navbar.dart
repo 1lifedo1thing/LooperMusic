@@ -108,7 +108,7 @@ class _NavItem extends StatelessWidget {
               duration: _duration,
               curve: Curves.easeOutCubic,
               builder: (context, c, _) => SvgPicture.asset(
-                iconPath,
+                isSelected ? AppIcons.active(iconPath) : iconPath,
                 width: iconSize,
                 height: iconSize,
                 colorFilter: ColorFilter.mode(c ?? color, BlendMode.srcIn),

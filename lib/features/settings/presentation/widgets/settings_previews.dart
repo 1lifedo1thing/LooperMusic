@@ -882,6 +882,29 @@ class _NavbarSkeletonPainter extends CustomPainter {
             );
           }
         }
+
+      case NavbarStyle.dock:
+        final pillH = h * 0.56;
+        final pillY = (h - pillH) / 2;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(padX, pillY, innerW, pillH),
+            Radius.circular(pillH / 2),
+          ),
+          Paint()..color = const Color(0xFF181819),
+        );
+        final slotW = (innerW - 8) / 4;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(padX + 4 + slotW * 2, pillY + 4, slotW, pillH - 8),
+            Radius.circular((pillH - 8) / 2),
+          ),
+          Paint()..color = Colors.white.withValues(alpha: 0.15),
+        );
+        for (var i = 0; i < 4; i++) {
+          final cx = padX + 4 + slotW * (i + 0.5);
+          canvas.drawCircle(Offset(cx, h / 2), 4.5, i == 2 ? hi : dim);
+        }
     }
   }
 

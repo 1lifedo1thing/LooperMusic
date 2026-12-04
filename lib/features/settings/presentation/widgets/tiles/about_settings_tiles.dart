@@ -1377,7 +1377,7 @@ class AboutKofiCard extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: const Color(0xFF29ABE0),
+          color: const ui.Color.fromARGB(255, 255, 255, 255),
           borderRadius: BorderRadius.circular(10),
         ),
         child: SvgPicture.asset(

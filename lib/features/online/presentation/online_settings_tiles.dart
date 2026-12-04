@@ -1054,7 +1054,7 @@ class _SourcesTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final configs = ref.watch(sourceRegistryProvider);
-    final extraCount = configs.where((c) => !c.isYouTube).length;
+    final extraCount = configs.where((c) => !c.isYouTube && c.enabled).length;
     final sub = extraCount == 0
         ? 'Add a lossless source'
         : 'YouTube, plus $extraCount more';

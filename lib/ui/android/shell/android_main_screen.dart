@@ -40,6 +40,7 @@ import 'bar_styles.dart';
 import 'capsule_navbar.dart';
 import 'classic_navbar.dart';
 import 'minimal_navbar.dart';
+import 'dock_navbar.dart';
 import 'premium_navbar.dart';
 import '../widgets/premium_section.dart';
 
@@ -55,6 +56,7 @@ import 'package:looper_player/ui/android/player/expanded/styled_player_layout.da
 
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/support_prompt.dart';
+import 'package:looper_player/ui/widgets/sheets/support_us_sheet.dart';
 import 'package:looper_player/core/utils/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -203,42 +205,23 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
 
   bool _supportPromptPending = false;
 
-  /// Counts today as a day of use and, once a month after 10+ days of use
-  /// that month, asks for support on Ko-fi in a snackbar above the navbar and
-  /// mini player.
+  /// Opens the support sheet on first launch and then on SupportPrompt's
+  /// 3 / 5 / 7-day schedule.
   Future<void> _maybeShowSupportPrompt() async {
     if (_supportPromptPending) return;
     _supportPromptPending = true;
     try {
-      if (!await SupportPrompt.recordUseAndCheck()) return;
+      if (!await SupportPrompt.isDue()) return;
       // Let startup (permissions, library refresh) settle first.
       await Future<void>.delayed(const Duration(seconds: 8));
       if (!mounted ||
           !ref.read(welcomeBypassedProvider) ||
+          ref.read(supportUsSheetVisibleProvider) ||
           ref.read(playerExpandProgressProvider).value > 0.01 ||
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return; // Try again on the next resume.
       }
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.supportPromptMessage,
-            style: AppFonts.jostStyle(color: Colors.white),
-          ),
-          duration: const Duration(seconds: 10),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: l10n.supportPromptAction,
-            textColor: const Color(0xFFFFDD00),
-            onPressed: () => launchUrl(
-              Uri.parse(AppLinks.koFi),
-              mode: LaunchMode.externalApplication,
-            ),
-          ),
-        ),
-      );
-      await SupportPrompt.markShown();
+      await showSupportUsSheet(context, ref);
     } finally {
       _supportPromptPending = false;
     }
@@ -265,6 +248,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       NavbarStyle.capsule => CapsuleNavbar(currentIndex: index, onTap: onTap),
       NavbarStyle.minimal => MinimalNavbar(currentIndex: index, onTap: onTap),
       NavbarStyle.premium => PremiumNavbar(currentIndex: index, onTap: onTap),
+      NavbarStyle.dock => DockNavbar(currentIndex: index, onTap: onTap),
     };
   }
 
@@ -371,6 +355,9 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // tab actually changes - kept separate from the sub-view Navigator
     // listener below since this is only about Home/Songs/Library, not the
     // full navigation stack.
+    ref.listen(welcomeBypassedProvider, (previous, next) {
+      if (next && previous != true) _maybeShowSupportPrompt();
+    });
     ref.listen(appNavigationProvider.select(rootOf), (previous, next) {
       final int newIndex = _navItemTabIndex(next);
       if (newIndex == _currentTabIndex) return;
@@ -532,6 +519,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
           NavbarStyle.premium => PremiumNavbar.heightFor(
             compact: isShortWindow,
           ),
+          NavbarStyle.dock => DockNavbar.heightFor(compact: isShortWindow),
         } +
         MediaQuery.of(context).padding.bottom;
 

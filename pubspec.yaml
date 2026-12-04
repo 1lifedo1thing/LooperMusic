@@ -122,6 +122,7 @@ flutter:
     - assets/images/about/
   shaders:
     - media/shaders/ambient_noise.frag
+    - media/shaders/player_gradient.frag
   fonts:
     - family: Jost
       fonts:

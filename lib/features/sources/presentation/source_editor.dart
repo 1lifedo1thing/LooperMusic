@@ -174,7 +174,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               HealthUnreachable(:final reason) => reason,
             };
           });
-        case SourceKind.youtube:
+        case SourceKind.youtube || SourceKind.jiosaavn:
           break;
       }
     } on BitChordOnlyException {

@@ -1050,7 +1050,7 @@ class _MixBackground extends StatelessWidget {
         ),
         // The design keeps the wall in the background: dimmed, with a grey
         // wash at the top.
-        const ColoredBox(color: Color(0x8C000000)),
+        const ColoredBox(color: Color(0x66000000)),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
