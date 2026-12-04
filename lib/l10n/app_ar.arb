@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "أيقونات تحكم منسقة",
   "m3StyledIconsDesc": "استخدام أيقونات السابق والتشغيل/الإيقاف المؤقت والتالي المصممة لأنماط المشغل الأخرى",
   "sortTrackNumber": "رقم المسار",
-  "thanksForUsingLooper": "صُنع بحب · شكرًا لاستخدامك Looper"
+  "thanksForUsingLooper": "صُنع بحب · شكرًا لاستخدامك Looper",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

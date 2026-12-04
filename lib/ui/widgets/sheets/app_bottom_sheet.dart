@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,6 +48,7 @@ class AppBottomSheetContainer extends ConsumerWidget {
           )
         : child;
 
+    final double padTop = padding?.resolve(Directionality.of(context)).top ?? 0;
     final sheetBody = Container(
       height: height,
       decoration: BoxDecoration(
@@ -72,16 +75,12 @@ class AppBottomSheetContainer extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showDragHandle) ...[
-              const SizedBox(height: 5),
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+              // 15 from the sheet's top edge whatever the padding: a deeper
+              // padding is made up by drawing the handle higher.
+              SizedBox(height: math.max(0, 15 - padTop)),
+              Transform.translate(
+                offset: Offset(0, math.min(0, 15 - padTop)),
+                child: const SheetDragHandle(),
               ),
               const SizedBox(height: 20),
             ],

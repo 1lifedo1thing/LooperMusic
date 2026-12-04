@@ -57,7 +57,8 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                   tag: 'album_art',
                   child: OptimizedImage(
                     imagePath:
-                        song.artPath != null && !song.artPath!.startsWith('http')
+                        song.artPath != null &&
+                            !song.artPath!.startsWith('http')
                         ? song.artPath
                         : null,
                     imageUrl:
@@ -295,8 +296,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                   controlTap(
                     width: 44,
                     label: context.l10n.skipNext,
-                    onTap: () =>
-                        ref.read(playbackProvider.notifier).skipNext(),
+                    onTap: () => ref.read(playbackProvider.notifier).skipNext(),
                     child: nextIconWidget(overrideSize: 20.s),
                   ),
                 ],
@@ -357,7 +357,10 @@ extension _MiniPlayerContent on PremiumMusicBarState {
               : HSLColor.fromColor(raw)
                     .withLightness(0.11)
                     .withSaturation(
-                      (HSLColor.fromColor(raw).saturation * 0.7).clamp(0.0, 1.0),
+                      (HSLColor.fromColor(raw).saturation * 0.7).clamp(
+                        0.0,
+                        1.0,
+                      ),
                     )
                     .toColor();
 

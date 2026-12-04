@@ -38,7 +38,10 @@ class SourcesScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Text(
               'Tried in this order. Drag to reorder.',
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
           ),
           ReorderableListView.builder(
@@ -46,7 +49,9 @@ class SourcesScreen extends ConsumerWidget {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: configs.length,
             onReorder: (oldIndex, newIndex) {
-              ref.read(sourceRegistryProvider.notifier).reorder(oldIndex, newIndex);
+              ref
+                  .read(sourceRegistryProvider.notifier)
+                  .reorder(oldIndex, newIndex);
             },
             itemBuilder: (context, index) {
               final cfg = configs[index];
@@ -102,7 +107,10 @@ class SourcesScreen extends ConsumerWidget {
             ),
             subtitle: Text(
               'Skip FLAC over the speaker and plain Bluetooth',
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
             value: settings.losslessOnlyOnLosslessOutputs,
             onChanged: (v) => ref
@@ -169,18 +177,12 @@ class _SourceRow extends ConsumerWidget {
           healthAsync.when(
             data: (h) {
               final (color, text) = switch (h) {
-                HealthOk(:final detail) => (
-                    Colors.greenAccent,
-                    detail ?? 'OK',
-                  ),
+                HealthOk(:final detail) => (Colors.greenAccent, detail ?? 'OK'),
                 HealthUnreachable(:final reason) => (
-                    Colors.grey,
-                    'Down (will retry): $reason',
-                  ),
-                HealthRejected(:final reason) => (
-                    Colors.redAccent,
-                    reason,
-                  ),
+                  Colors.grey,
+                  'Down (will retry): $reason',
+                ),
+                HealthRejected(:final reason) => (Colors.redAccent, reason),
               };
               return Text(
                 text,
@@ -191,7 +193,10 @@ class _SourceRow extends ConsumerWidget {
             },
             loading: () => Text(
               'Checking…',
-              style: AppFonts.settingsStyle(color: Colors.white38, fontSize: 11),
+              style: AppFonts.settingsStyle(
+                color: Colors.white38,
+                fontSize: 11,
+              ),
             ),
             error: (_, _) => const SizedBox.shrink(),
           ),
@@ -234,10 +239,10 @@ class _QualityPickerTile extends StatelessWidget {
   final ValueChanged<SourceQuality> onChanged;
 
   static String _label(SourceQuality q) => switch (q) {
-        SourceQuality.lossless => 'Lossless',
-        SourceQuality.high => 'High',
-        SourceQuality.low => 'Low',
-      };
+    SourceQuality.lossless => 'Lossless',
+    SourceQuality.high => 'High',
+    SourceQuality.low => 'Low',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +252,10 @@ class _QualityPickerTile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
       trailing: DropdownButton<SourceQuality>(
         value: value,

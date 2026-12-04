@@ -1,14 +1,18 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/theme/app_icons.dart';
 import 'package:looper_player/core/utils/responsive.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
 /// 03 · Floating Capsule navbar: dark `#0A0A0A` pill with `#1F1F1F` active
 /// tab pill that expands its flex (2.2 vs 1) to reveal the label.
-class CapsuleNavbar extends StatelessWidget {
+class CapsuleNavbar extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
@@ -21,7 +25,13 @@ class CapsuleNavbar extends StatelessWidget {
   static double heightFor({required bool compact}) => compact ? 76.0 : 92.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final useBlur = ref.watch(
+      settingsProvider.select((s) => s.navbarShouldBlur),
+    );
+    final blurAmount = ref.watch(
+      settingsProvider.select((s) => s.navbarBlurSigma),
+    );
     final l10n = AppLocalizations.of(context)!;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final bool compact = Responsive.isShort(MediaQuery.sizeOf(context));
@@ -44,14 +54,8 @@ class CapsuleNavbar extends StatelessWidget {
       ),
       child: Container(
         height: capsuleH,
-        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0A0A),
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.07),
-            width: 1,
-          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.80),
@@ -60,22 +64,42 @@ class CapsuleNavbar extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              _CapsuleTab(
-                iconPath: items[i].$1,
-                label: items[i].$2,
-                selected: currentIndex == i,
-                height: tabH,
-                onTap: () {
-                  AppHaptics.tick();
-                  onTap(i);
-                },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BackdropFilter(
+            enabled: useBlur,
+            filter: ImageFilter.blur(sigmaX: blurAmount, sigmaY: blurAmount),
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: useBlur
+                    ? const Color(0x990A0A0A)
+                    : const Color(0xFF0A0A0A),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.07),
+                  width: 1,
+                ),
               ),
-            ],
-          ],
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    _CapsuleTab(
+                      iconPath: items[i].$1,
+                      label: items[i].$2,
+                      selected: currentIndex == i,
+                      height: tabH,
+                      onTap: () {
+                        AppHaptics.tick();
+                        onTap(i);
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

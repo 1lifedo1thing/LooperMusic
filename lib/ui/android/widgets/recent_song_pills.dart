@@ -39,9 +39,7 @@ class RecentSongPills extends ConsumerWidget {
 
     Widget row(List<(int, Song)> rowSongs) => Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (index, song) in rowSongs) _pill(ref, song, index),
-      ],
+      children: [for (final (index, song) in rowSongs) _pill(ref, song, index)],
     );
 
     return SizedBox(

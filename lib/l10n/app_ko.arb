@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "스타일 컨트롤 아이콘",
   "m3StyledIconsDesc": "다른 플레이어 스타일의 디자인된 이전, 재생/일시정지, 다음 아이콘 사용",
   "sortTrackNumber": "트랙 번호",
-  "thanksForUsingLooper": "사랑을 담아 제작 · Looper를 이용해 주셔서 감사합니다"
+  "thanksForUsingLooper": "사랑을 담아 제작 · Looper를 이용해 주셔서 감사합니다",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

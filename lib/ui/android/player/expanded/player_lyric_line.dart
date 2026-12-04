@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/screen_awake.dart';
@@ -213,10 +214,12 @@ class _PlayerLyricLineState extends ConsumerState<PlayerLyricLine> {
 /// The lyrics screen's active-line style at [fontSize].
 TextStyle miniLyricStyle(AppSettings settings, Color accent, double fontSize) {
   return AppFonts.getLyricsStyle(
-    useNewFontLyrics: settings.useNewFontLyrics,
+    // The family null-checks itself: null = the style's font (Text panel).
+    useNewFontLyrics: true,
     family: settings.customFontFamilyLyrics,
     weightDelta: settings.customFontWeightLyricsDelta,
-    activeWeightDelta: settings.activeLyricsFontWeightDelta,
+    activeWeightDelta: 0,
+    fontWeight: lyricsWeightOverrideOf(settings),
     isActive: true,
     fontSize: fontSize,
     height: 1.15,

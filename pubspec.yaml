@@ -112,6 +112,7 @@ flutter:
     - assets/animations/
     - assets/avatars/
     - assets/icons/android/
+    - assets/icons/app/
     - assets/icons/launcher/
     - assets/icons/library/
     - assets/icons/player_styles/

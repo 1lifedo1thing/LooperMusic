@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class _SleepTimerSheetContentState
         : (isPureBlack ? Colors.black : const Color(0xFF1E1E1E));
 
     Widget sheetContent = Container(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 15, 24, 32),
       decoration: BoxDecoration(
         color: sheetBg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -77,16 +78,7 @@ class _SleepTimerSheetContentState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
+            const SheetDragHandle(),
             const SizedBox(height: 20),
             Row(
               children: [

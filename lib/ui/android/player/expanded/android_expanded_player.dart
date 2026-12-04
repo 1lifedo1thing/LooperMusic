@@ -292,6 +292,8 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     // setting: on with animated artwork off too (then the still cover).
     final immersive = motionSettings.immersiveBackground;
     final showArtBackground = useBlur && song.artPath != null;
+    final classicBlur =
+        playerBlurOverride(ref, ArtBlurStyle.classic) ?? ArtBlurStyle.classic;
 
     // Landscape uses the styled Figma layout for every player style
     // (StyledLandscapeLayout); portrait keeps the original single column.
@@ -1380,22 +1382,11 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                 child: showArtBackground
                     ? SizedBox.expand(
                         // Same key across songs: the art crossfades itself.
-                        key: const ValueKey('art'),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            BlurredBackgroundArt(
-                              song: song,
-                              zoom: 1.08,
-                              motion: false,
-                              crossfade: true,
-                            ),
-                            ColoredBox(
-                              color: Colors.black.withValues(
-                                alpha: musicDarkness,
-                              ),
-                            ),
-                          ],
+                        key: ValueKey(('art', classicBlur)),
+                        child: ArtBlurBackground(
+                          song: song,
+                          style: classicBlur,
+                          darkness: musicDarkness,
                         ),
                       )
                     : settings.enablePlayerGradient

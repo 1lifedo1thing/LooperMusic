@@ -48,10 +48,7 @@ class QueueView extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 12,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           child: Row(
             children: [
               const Spacer(),

@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "Gestileerde bedieningspictogrammen",
   "m3StyledIconsDesc": "Gebruik de ontworpen pictogrammen voor vorige, afspelen/pauzeren en volgende van de andere spelerstijlen",
   "sortTrackNumber": "Tracknummer",
-  "thanksForUsingLooper": "Met liefde gemaakt · Bedankt voor het gebruiken van Looper"
+  "thanksForUsingLooper": "Met liefde gemaakt · Bedankt voor het gebruiken van Looper",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

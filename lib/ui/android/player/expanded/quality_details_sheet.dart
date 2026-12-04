@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 
 import 'dart:async';
@@ -509,21 +510,12 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
         ),
         child: SingleChildScrollView(
           physics: const LooperScrollPhysics(),
-          padding: const EdgeInsets.only(top: 12, bottom: 16),
+          padding: const EdgeInsets.only(top: 15, bottom: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
+              const SheetDragHandle(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(_pad, 16, _pad, 0),
                 child: Column(

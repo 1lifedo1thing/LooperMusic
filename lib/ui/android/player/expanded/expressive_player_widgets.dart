@@ -565,6 +565,14 @@ class _M3WavySeekRowState extends ConsumerState<M3WavySeekRow>
         dragFraction ??
         (ms <= 0 ? 0.0 : (position.inMilliseconds / ms).clamp(0.0, 1.0));
     final shown = dragFraction != null ? duration * dragFraction! : position;
+    final showRemaining = ref.watch(
+      settingsProvider.select((s) => s.showRemainingTime ?? false),
+    );
+    final totalStr = UiUtils.formatTotalOrRemaining(
+      shown,
+      duration,
+      showRemaining: showRemaining,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -617,7 +625,7 @@ class _M3WavySeekRowState extends ConsumerState<M3WavySeekRow>
               style: _m3TimeStyle(s, spaceGrotesk: widget.spaceGroteskTimes),
             ),
             Text(
-              UiUtils.formatPlaybackDuration(duration),
+              totalStr,
               style: _m3TimeStyle(s, spaceGrotesk: widget.spaceGroteskTimes),
             ),
           ],
@@ -753,6 +761,14 @@ class _M3GappedSeekRowState extends ConsumerState<M3GappedSeekRow>
         dragFraction ??
         (ms <= 0 ? 0.0 : (position.inMilliseconds / ms).clamp(0.0, 1.0));
     final shown = dragFraction != null ? duration * dragFraction! : position;
+    final showRemaining = ref.watch(
+      settingsProvider.select((s) => s.showRemainingTime ?? false),
+    );
+    final totalStr = UiUtils.formatTotalOrRemaining(
+      shown,
+      duration,
+      showRemaining: showRemaining,
+    );
 
     final track = SizedBox(
       height: widget.thumbHeight * s,
@@ -858,7 +874,7 @@ class _M3GappedSeekRowState extends ConsumerState<M3GappedSeekRow>
           SizedBox(
             width: 36 * s,
             child: Text(
-              UiUtils.formatPlaybackDuration(duration),
+              totalStr,
               textAlign: TextAlign.right,
               style: _m3TimeStyle(s),
             ),
@@ -876,10 +892,7 @@ class _M3GappedSeekRowState extends ConsumerState<M3GappedSeekRow>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(UiUtils.formatPlaybackDuration(shown), style: _m3TimeStyle(s)),
-            Text(
-              UiUtils.formatPlaybackDuration(duration),
-              style: _m3TimeStyle(s),
-            ),
+            Text(totalStr, style: _m3TimeStyle(s)),
           ],
         ),
       ],

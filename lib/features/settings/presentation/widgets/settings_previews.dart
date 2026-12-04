@@ -581,195 +581,175 @@ class _DemoPainter extends CustomPainter {
 /// Neutral skeleton preview for each [MusicBarStyle].
 class MusicBarStyleSkeleton extends StatelessWidget {
   final MusicBarStyle style;
-  const MusicBarStyleSkeleton({super.key, required this.style});
+  final bool selected;
+  const MusicBarStyleSkeleton({
+    super.key,
+    required this.style,
+    this.selected = false,
+  });
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _MusicBarSkeletonPainter(style),
+      painter: _MusicBarSkeletonPainter(style, selected),
     ),
   );
 }
 
+/// Figma 673 chip: a 178 x 47 bar in #262626 with the art, a title and
+/// subtitle line and two controls in #808080 / #434343; the picked one
+/// carries a 2 px white 20% outline.
 class _MusicBarSkeletonPainter extends CustomPainter {
   final MusicBarStyle style;
-  const _MusicBarSkeletonPainter(this.style);
+  final bool selected;
+  const _MusicBarSkeletonPainter(this.style, this.selected);
+
+  static const _chip = Color(0xFF262626);
+  static const _hi = Color(0xFF808080);
+  static const _dim = Color(0xFF434343);
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final fill = Paint()..color = const Color(0xFF1E1E1E);
-    final fillBright = Paint()..color = Colors.white.withValues(alpha: 0.14);
-    final border = Paint()
-      ..color = Colors.white.withValues(alpha: 0.10)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final hi = Paint()..color = Colors.white.withValues(alpha: 0.78);
-    final dim = Paint()..color = Colors.white.withValues(alpha: 0.30);
+    final chip = Paint()..color = _chip;
+    final hi = Paint()..color = _hi;
+    final dim = Paint()..color = _dim;
+    void r(double x, double y, double rw, double rh, double rad, Paint p) =>
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, rw, rh),
+            Radius.circular(rad),
+          ),
+          p,
+        );
 
-    final barH = h * 0.56;
-    final top = (h - barH) / 2;
-    final padX = w * 0.06;
-    final barW = w - padX * 2;
-
+    // The chip itself, and its outline path when selected.
+    final outline = <RRect>[];
     switch (style) {
       case MusicBarStyle.pill:
-        final rect = Rect.fromLTWH(padX, top, barW, barH);
-        final rr = RRect.fromRectAndRadius(rect, Radius.circular(barH / 2));
-        canvas.drawRRect(rr, fill);
-        canvas.drawRRect(rr, border);
-        final artR = barH * 0.34;
-        canvas.drawCircle(Offset(padX + 6 + artR, h / 2), artR, fillBright);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 12 + artR * 2, h / 2 - 6, barW * 0.36, 5),
-            const Radius.circular(3),
-          ),
-          hi,
+        outline.add(
+          RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(h / 2)),
         );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 12 + artR * 2, h / 2 + 2, barW * 0.22, 4),
-            const Radius.circular(2),
-          ),
-          dim,
+      case MusicBarStyle.bare:
+        outline.add(
+          RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)),
         );
-        canvas.drawCircle(Offset(padX + barW - 30, h / 2), 4.5, hi);
-        canvas.drawCircle(Offset(padX + barW - 14, h / 2), 4.0, dim);
-
+      case MusicBarStyle.artglow:
+        outline.add(
+          RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(h / 2)),
+        );
       case MusicBarStyle.sections:
         const gap = 4.0;
-        final w1 = barW * 0.62;
-        final w2 = (barW - w1 - gap * 2) * 0.52;
-        final w3 = barW - w1 - w2 - gap * 2;
-        final r1 = RRect.fromRectAndCorners(
-          Rect.fromLTWH(padX, top, w1, barH),
-          topLeft: Radius.circular(barH / 2),
-          bottomLeft: Radius.circular(barH / 2),
-          topRight: const Radius.circular(6),
-          bottomRight: const Radius.circular(6),
-        );
-        final r2 = RRect.fromRectAndRadius(
-          Rect.fromLTWH(padX + w1 + gap, top, w2, barH),
-          const Radius.circular(6),
-        );
-        final r3 = RRect.fromRectAndCorners(
-          Rect.fromLTWH(padX + w1 + w2 + gap * 2, top, w3, barH),
-          topLeft: const Radius.circular(6),
-          bottomLeft: const Radius.circular(6),
-          topRight: Radius.circular(barH / 2),
-          bottomRight: Radius.circular(barH / 2),
-        );
-        canvas.drawRRect(r1, fill);
-        canvas.drawRRect(r1, border);
-        canvas.drawRRect(r2, fillBright);
-        canvas.drawRRect(r2, border);
-        canvas.drawRRect(r3, fill);
-        canvas.drawRRect(r3, border);
-        final artR = barH * 0.32;
-        canvas.drawCircle(Offset(padX + 5 + artR, h / 2), artR, fillBright);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 10 + artR * 2, h / 2 - 4, w1 * 0.42, 4),
-            const Radius.circular(2),
-          ),
-          hi,
-        );
-        canvas.drawCircle(Offset(padX + w1 + gap + w2 / 2, h / 2), 4, hi);
-        canvas.drawCircle(
-          Offset(padX + w1 + w2 + gap * 2 + w3 / 2, h / 2),
-          3.5,
-          dim,
-        );
-
-      case MusicBarStyle.artglow:
-        final rect = Rect.fromLTWH(padX, top, barW, barH);
-        final rr = RRect.fromRectAndRadius(rect, Radius.circular(barH / 2));
-        final grad = Paint()
+        final w1 = w - 2 * (h + gap);
+        outline
+          ..add(
+            RRect.fromRectAndCorners(
+              Rect.fromLTWH(0, 0, w1, h),
+              topLeft: Radius.circular(h / 2),
+              bottomLeft: Radius.circular(h / 2),
+              topRight: const Radius.circular(8),
+              bottomRight: const Radius.circular(8),
+            ),
+          )
+          ..add(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(w1 + gap, 0, h, h),
+              const Radius.circular(8),
+            ),
+          )
+          ..add(
+            RRect.fromRectAndCorners(
+              Rect.fromLTWH(w1 + h + gap * 2, 0, h, h),
+              topLeft: const Radius.circular(8),
+              bottomLeft: const Radius.circular(8),
+              topRight: Radius.circular(h / 2),
+              bottomRight: Radius.circular(h / 2),
+            ),
+          );
+    }
+    for (final rr in outline) {
+      canvas.drawRRect(rr, chip);
+    }
+    if (style == MusicBarStyle.artglow) {
+      // The art's colour glowing in from the left.
+      canvas.save();
+      canvas.clipRRect(outline.first);
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFF2D2538), Color(0xFF242424), Color(0xFF181818)],
-          ).createShader(rect);
-        canvas.drawRRect(rr, grad);
-        canvas.save();
-        canvas.clipRRect(rr);
-        canvas.drawRect(
-          Rect.fromLTWH(padX, top, barW * 0.52, barH),
-          Paint()..color = Colors.white.withValues(alpha: 0.06),
-        );
-        canvas.restore();
-        canvas.drawRRect(rr, border);
-        final artR = barH * 0.34;
-        canvas.drawCircle(Offset(padX + 6 + artR, h / 2), artR, fillBright);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 12 + artR * 2, h / 2 - 5, barW * 0.34, 5),
-            const Radius.circular(3),
-          ),
-          hi,
-        );
-        canvas.drawCircle(Offset(padX + barW - 28, h / 2), 4.5, hi);
-        canvas.drawCircle(Offset(padX + barW - 14, h / 2), 4.0, dim);
+            colors: [Color(0x4D973BB3), Color(0x00973BB3)],
+            stops: [0, 0.6],
+          ).createShader(Offset.zero & size),
+      );
+      canvas.restore();
+    }
 
-      case MusicBarStyle.bare:
-        final artSz = barH * 0.66;
-        final artY = top + 2;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 2, artY, artSz, artSz),
-            const Radius.circular(4),
-          ),
-          fillBright,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + artSz + 8, artY + 3, barW * 0.38, 5),
-            const Radius.circular(2.5),
-          ),
-          hi,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + artSz + 8, artY + 11, barW * 0.24, 3.5),
-            const Radius.circular(2),
-          ),
-          dim,
-        );
-        canvas.drawCircle(Offset(padX + barW - 26, artY + artSz / 2), 4.5, hi);
-        canvas.drawCircle(Offset(padX + barW - 10, artY + artSz / 2), 4.0, dim);
-        final lineY = top + barH - 3;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 2, lineY, barW - 4, 2),
-            const Radius.circular(1),
-          ),
-          dim,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(padX + 2, lineY, (barW - 4) * 0.45, 2),
-            const Radius.circular(1),
-          ),
-          hi,
-        );
+    final cy = h / 2;
+    final round = style != MusicBarStyle.bare;
+    if (round) {
+      canvas.drawCircle(Offset(25, cy), 16, hi);
+    } else {
+      r(9, cy - 16, 32, 32, 10, hi);
+    }
+    r(48, cy - 12, 58, 12, 6, hi);
+    r(48, cy + 5, 46, 5, 2.5, dim);
+    if (style == MusicBarStyle.sections) {
+      final w1 = w - 2 * (h + 4);
+      r(w1 + 4 + (h - 18) / 2, cy - 9, 18, 18, 6, hi);
+      r(w1 + h + 8 + (h - 18) / 2, cy - 9, 18, 18, 6, dim);
+    } else {
+      r(w - 55, cy - 9, 18, 18, 6, hi);
+      r(w - 32, cy - 9, 18, 18, 6, dim);
+    }
+
+    if (selected) {
+      final stroke = Paint()
+        ..color = Colors.white.withValues(alpha: 0.2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2;
+      for (final rr in outline) {
+        canvas.drawRRect(rr.deflate(1), stroke);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_MusicBarSkeletonPainter old) => old.style != style;
+  bool shouldRepaint(_MusicBarSkeletonPainter old) =>
+      old.style != style || old.selected != selected;
 }
 
 /// Neutral skeleton preview for each [NavbarStyle].
 class NavbarStyleSkeleton extends StatelessWidget {
   final NavbarStyle style;
-  const NavbarStyleSkeleton({super.key, required this.style});
+  final bool selected;
+  const NavbarStyleSkeleton({
+    super.key,
+    required this.style,
+    this.selected = false,
+  });
 
+  /// Figma 673 chip around the navbar: #262626, radius 8, outlined when
+  /// picked.
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _NavbarSkeletonPainter(style),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF262626),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: selected
+              ? Colors.white.withValues(alpha: 0.2)
+              : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _NavbarSkeletonPainter(style),
+      ),
     ),
   );
 }
@@ -782,8 +762,8 @@ class _NavbarSkeletonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final hi = Paint()..color = Colors.white;
-    final dim = Paint()..color = const Color(0xFF5C5C5C);
+    final hi = Paint()..color = const Color(0xFF808080);
+    final dim = Paint()..color = const Color(0xFF434343);
     final padX = w * 0.08;
     final innerW = w - padX * 2;
 
@@ -815,7 +795,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
             Rect.fromLTWH(padX, pillY, pillW, pillH),
             Radius.circular(pillH / 2),
           ),
-          Paint()..color = const Color(0xFF1A1A1A),
+          Paint()..color = const Color(0xFF1E1E1E),
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -831,7 +811,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(padX + innerW - pillH / 2, h / 2),
           pillH * 0.44,
-          Paint()..color = const Color(0xFF1A1A1A),
+          Paint()..color = const Color(0xFF1E1E1E),
         );
         canvas.drawCircle(Offset(padX + innerW - pillH / 2, h / 2), 4.5, hi);
 
@@ -992,6 +972,19 @@ class _LyricsSkeletonPainter extends CustomPainter {
 
     switch (style) {
       case LyricsScreenStyle.classic:
+        bar(pad, 8, 12, 12, mid, r: 3);
+        bar(pad + 16, 10, w - pad * 2 - 18, 4, hi);
+        bar(pad + 16, 16, (w - pad * 2) * 0.5, 3, dim);
+        bar(pad, 32, w * 0.62, 5, dim);
+        bar(pad, 41, w * 0.72, 6, hi);
+        bar(pad, 51, w * 0.52, 5, dim);
+        // Seekbar + 3 transport buttons (prev, play, next)
+        bar(pad, h - 22, w - pad * 2, 2.5, mid);
+        bar(pad, h - 22, (w - pad * 2) * 0.45, 2.5, acc);
+        canvas.drawCircle(Offset(w * 0.25, h - 10), 4, dim);
+        bar(w * 0.36, h - 14, w * 0.28, 8, acc, r: 4);
+        canvas.drawCircle(Offset(w * 0.75, h - 10), 4, dim);
+
       case LyricsScreenStyle.arc:
         bar(pad, 8, 12, 12, mid, r: 3);
         bar(pad + 16, 10, w - pad * 2 - 18, 4, hi);
@@ -999,16 +992,33 @@ class _LyricsSkeletonPainter extends CustomPainter {
         bar(pad, 32, w * 0.62, 5, dim);
         bar(pad, 41, w * 0.72, 6, hi);
         bar(pad, 51, w * 0.52, 5, dim);
-        bar(pad, h - 18, w - pad * 2, 2.5, mid);
-        bar(pad, h - 12, (w - pad * 2) * 0.45, 7, acc, r: 4);
-        bar(
-          pad + (w - pad * 2) * 0.52,
-          h - 12,
-          (w - pad * 2) * 0.48,
-          7,
-          dim,
-          r: 4,
+        // Curved arc seekbar + arc transport dots (LyricsArcControls)
+        final arcRect = Rect.fromCenter(
+          center: Offset(w / 2, h + 14),
+          width: w * 1.05,
+          height: 68,
         );
+        final arcTrack = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round;
+        canvas.drawArc(
+          arcRect,
+          -math.pi * 0.82,
+          math.pi * 0.64,
+          false,
+          arcTrack..color = Colors.white.withValues(alpha: 0.20),
+        );
+        canvas.drawArc(
+          arcRect,
+          -math.pi * 0.82,
+          math.pi * 0.36,
+          false,
+          arcTrack..color = accent,
+        );
+        canvas.drawCircle(Offset(w * 0.28, h - 7), 3, dim);
+        canvas.drawCircle(Offset(w * 0.5, h - 9), 4.5, acc);
+        canvas.drawCircle(Offset(w * 0.72, h - 7), 3, dim);
 
       case LyricsScreenStyle.spatial:
         bar(w * 0.16, 8, w * 0.68, 9, dim, r: 5);
@@ -1134,4 +1144,101 @@ class _LyricsSkeletonPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LyricsSkeletonPainter old) =>
       old.style != style || old.accent != accent || old.selected != selected;
+}
+
+/// Skeleton of each lyric-line transition (cube, roll, flip, blur) in the
+/// Figma 673 chip: #262626, radius 8, the line in #808080 and the next one
+/// in #434343, outlined when picked.
+class LyricLineTransitionSkeleton extends StatelessWidget {
+  final String kind;
+  final bool selected;
+  const LyricLineTransitionSkeleton({
+    super.key,
+    required this.kind,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF262626),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: selected
+              ? Colors.white.withValues(alpha: 0.2)
+              : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _LyricLineTransitionPainter(kind),
+      ),
+    ),
+  );
+}
+
+class _LyricLineTransitionPainter extends CustomPainter {
+  final String kind;
+  const _LyricLineTransitionPainter(this.kind);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final hi = Paint()..color = const Color(0xFF808080);
+    final dim = Paint()..color = const Color(0xFF434343);
+    final lineW = w * 0.62;
+    final x = (w - lineW) / 2;
+    void bar(double y, double bw, double bh, Paint p, [double dx = 0]) =>
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x + dx, y, bw, bh),
+            Radius.circular(bh / 2),
+          ),
+          p,
+        );
+    switch (kind) {
+      case 'cube':
+        // Top face folding away, front face coming in.
+        final top = Path()
+          ..moveTo(x + 8, h * 0.22)
+          ..lineTo(x + lineW - 8, h * 0.22)
+          ..lineTo(x + lineW, h * 0.40)
+          ..lineTo(x, h * 0.40)
+          ..close();
+        canvas.drawPath(top, dim);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, h * 0.44, lineW, h * 0.30),
+            const Radius.circular(3),
+          ),
+          hi,
+        );
+      case 'roll':
+        bar(h * 0.18, lineW * 0.7, 7, dim);
+        bar(h * 0.44, lineW, 10, hi);
+        bar(h * 0.74, lineW * 0.55, 7, dim);
+      case 'flip':
+        bar(h * 0.30, lineW, 10, hi);
+        // The mirrored line under it, squashed as if mid-flip.
+        bar(h * 0.56, lineW, 5, dim);
+        bar(h * 0.70, lineW * 0.8, 3, dim, lineW * 0.1);
+      default: // blur
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, h / 2 - 6, lineW, 12),
+            const Radius.circular(6),
+          ),
+          Paint()
+            ..color = const Color(0xFF808080)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        );
+        bar(h / 2 - 3, lineW * 0.8, 6, hi, lineW * 0.1);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LyricLineTransitionPainter old) => old.kind != kind;
 }

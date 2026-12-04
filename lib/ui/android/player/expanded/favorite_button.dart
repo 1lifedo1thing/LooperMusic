@@ -89,6 +89,16 @@ class _FavoriteButtonWithGlowState extends State<FavoriteButtonWithGlow>
         final celebrationOn = ref.watch(
           settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
         );
+        final starColor = ref.watch(
+          settingsProvider.select((s) {
+            final isClassic =
+                s.playerStyle.isEmpty || s.playerStyle == 'classic';
+            if (isClassic) return Colors.white;
+            final accentOn = s.cardAccentColors || s.playerStyleAccent;
+            final fullOn = s.fullAccentColors ?? false;
+            return accentOn && fullOn ? s.accent : Colors.white;
+          }),
+        );
 
         final starButton = Stack(
           clipBehavior: Clip.none,
@@ -124,7 +134,7 @@ class _FavoriteButtonWithGlowState extends State<FavoriteButtonWithGlow>
                   width: 25,
                   height: 25,
                   colorFilter: ColorFilter.mode(
-                    Colors.white.withValues(alpha: isFav ? 1 : 0.1),
+                    starColor.withValues(alpha: isFav ? 1 : 0.1),
                     BlendMode.srcIn,
                   ),
                 ),
@@ -155,7 +165,10 @@ class _FavoriteButtonWithGlowState extends State<FavoriteButtonWithGlow>
         return LikeCelebrationSlot(
           isLiked: isFav,
           starSize: 25,
-          starColor: Colors.white,
+          starColor: starColor,
+          unlikedColor: starColor == Colors.white
+              ? null
+              : starColor.withValues(alpha: 0.25),
           onToggle: () =>
               widget.ref.read(playbackProvider.notifier).toggleFavorite(),
           child: starButton,
@@ -231,7 +244,10 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_overlayEntry != null && !TickerMode.valuesOf(context).enabled) {
+    // Read every time: only a dependency registered here re-runs this when
+    // the player mutes; reading it only while a star flies never registers.
+    final tickersOn = TickerMode.valuesOf(context).enabled;
+    if (_overlayEntry != null && !tickersOn) {
       _inFlight = false; // already rebuilding; no setState needed
       _removeOverlay();
     }
@@ -366,8 +382,7 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     AppHaptics.soft();
     setState(() => _inFlight = true);
 
-    final unliked =
-        widget.unlikedColor ?? Colors.white.withValues(alpha: 0.14);
+    final unliked = widget.unlikedColor ?? Colors.white.withValues(alpha: 0.14);
 
     final entry = OverlayEntry(
       builder: (_) => IgnorePointer(
@@ -442,11 +457,7 @@ class _StarParticle {
 }
 
 class _DislikeShard {
-  const _DislikeShard({
-    required this.vx,
-    required this.vy,
-    required this.size,
-  });
+  const _DislikeShard({required this.vx, required this.vy, required this.size});
 
   final double vx;
   final double vy;
@@ -525,10 +536,7 @@ void _drawWavyRing(
   for (int i = 0; i <= steps; i++) {
     final a = (i / steps) * math.pi * 2;
     final r = baseR + amp * math.sin(lobes * a + phase);
-    final pt = Offset(
-      center.dx + math.cos(a) * r,
-      center.dy + math.sin(a) * r,
-    );
+    final pt = Offset(center.dx + math.cos(a) * r, center.dy + math.sin(a) * r);
     if (i == 0) {
       path.moveTo(pt.dx, pt.dy);
     } else {
@@ -614,8 +622,7 @@ class _LikeCelebrationPainter extends CustomPainter {
     } else if (elapsedMs < 860) {
       final t = ((elapsedMs - 340.0) / 520.0).clamp(0.0, 1.0);
       pos = centerPos;
-      final bounce =
-          math.sin(t * math.pi * 2.5) * math.exp(-t * 3.5) * 0.38;
+      final bounce = math.sin(t * math.pi * 2.5) * math.exp(-t * 3.5) * 0.38;
       scale = baseScale * (2.65 + bounce);
       rot =
           0.13 +
@@ -671,20 +678,15 @@ class _LikeCelebrationPainter extends CustomPainter {
         final col = p.warm
             ? const Color(0xFFF5C469).withValues(alpha: fade)
             : Colors.white.withValues(alpha: fade);
-        _drawStar(
-          canvas,
-          pt,
-          p.size * (0.5 + 0.5 * fade),
-          a + t * 3.0,
-          col,
-        );
+        _drawStar(canvas, pt, p.size * (0.5 + 0.5 * fade), a + t * 3.0, col);
       }
     } else {
       final t = ((elapsedMs - 860.0) / 460.0).clamp(0.0, 1.0);
       final e = Curves.easeInOutCubic.transform(t);
       pos = _quadBezier(centerPos, ctrlIn, endPos, e);
-      final settleBounce =
-          t > 0.85 ? math.sin((t - 0.85) * math.pi / 0.15) * 0.18 : 0.0;
+      final settleBounce = t > 0.85
+          ? math.sin((t - 0.85) * math.pi / 0.15) * 0.18
+          : 0.0;
       scale = baseScale * (2.65 - 1.65 * e + settleBounce);
       rot = (1.0 - e) * 0.35;
 

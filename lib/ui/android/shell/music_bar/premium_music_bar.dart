@@ -590,20 +590,16 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
           : PlayerBackgroundSwitcher(
               child: () {
                 if (showArtBackground) {
-                  return Stack(
+                  final kind =
+                      playerBlurOverride(ref, ArtBlurStyle.classic) ??
+                      ArtBlurStyle.classic;
+                  return ArtBlurBackground(
                     // Same key across songs: the art crossfades inside itself.
-                    key: const ValueKey('art'),
-                    fit: StackFit.expand,
-                    children: [
-                      BlurredBackgroundArt(
-                        song: song,
-                        motion: false,
-                        crossfade: true,
-                      ),
-                      ColoredBox(
-                        color: Colors.black.withValues(alpha: musicDarkness),
-                      ),
-                    ],
+                    key: ValueKey(('art', kind)),
+                    song: song,
+                    style: kind,
+                    darkness: musicDarkness,
+                    classicZoom: 1.0,
                   );
                 } else if (settings.enablePlayerGradient) {
                   return SizedBox.expand(

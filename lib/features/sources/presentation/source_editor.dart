@@ -74,9 +74,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
     );
     final next = !check.allowed
         ? check.error
-        : (check.isLanCleartext
-            ? 'Unencrypted HTTP on local network'
-            : null);
+        : (check.isLanCleartext ? 'Unencrypted HTTP on local network' : null);
     if (next != _urlWarning) setState(() => _urlWarning = next);
   }
 
@@ -144,7 +142,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             baseUrl: base,
             username: _userCtrl.text.trim(),
             secret: _secretCtrl.text,
-            isApiKey: _userCtrl.text.trim().isEmpty && _secretCtrl.text.isNotEmpty,
+            isApiKey:
+                _userCtrl.text.trim().isEmpty && _secretCtrl.text.isNotEmpty,
           );
           final health = await api.ping();
           setState(() {
@@ -162,7 +161,10 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             username: _userCtrl.text.trim(),
             password: _secretCtrl.text,
           );
-          final health = await JellyfinApi(baseUrl: base, accessToken: token).ping();
+          final health = await JellyfinApi(
+            baseUrl: base,
+            accessToken: token,
+          ).ping();
           setState(() {
             _testOk = health is HealthOk;
             _testStatus = switch (health) {
@@ -204,7 +206,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
       return;
     }
 
-    if (_kind == SourceKind.addon && !OnlineSettingsNotifier.current.disclaimerAccepted) {
+    if (_kind == SourceKind.addon &&
+        !OnlineSettingsNotifier.current.disclaimerAccepted) {
       await ref
           .read(onlineSettingsProvider.notifier)
           .update((s) => s.copyWith(disclaimerAccepted: true));
@@ -219,8 +222,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
       final label = _labelCtrl.text.trim().isNotEmpty
           ? _labelCtrl.text.trim()
           : (_testedPolicy?.name?.isNotEmpty == true
-              ? _testedPolicy!.name!
-              : Uri.parse(fullUrl).host);
+                ? _testedPolicy!.name!
+                : Uri.parse(fullUrl).host);
 
       String? secret;
       if (_kind == SourceKind.addon) {
@@ -276,7 +279,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final qualityOptions = _testedPolicy?.settings
+    final qualityOptions =
+        _testedPolicy?.settings
             .where((s) => s.key == 'quality')
             .firstOrNull
             ?.options ??
@@ -313,9 +317,15 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
           if (!_isEditing) ...[
             SegmentedButton<SourceKind>(
               segments: const [
-                ButtonSegment(value: SourceKind.subsonic, label: Text('Subsonic')),
+                ButtonSegment(
+                  value: SourceKind.subsonic,
+                  label: Text('Subsonic'),
+                ),
                 ButtonSegment(value: SourceKind.addon, label: Text('Addon')),
-                ButtonSegment(value: SourceKind.jellyfin, label: Text('Jellyfin')),
+                ButtonSegment(
+                  value: SourceKind.jellyfin,
+                  label: Text('Jellyfin'),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (s) {
@@ -337,7 +347,10 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               ),
               child: Text(
                 'Looper does not provide or check addons. Only add addons you trust and that have the rights to the music they serve.',
-                style: AppFonts.settingsStyle(color: Colors.white70, fontSize: 12),
+                style: AppFonts.settingsStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -346,7 +359,9 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             controller: _urlCtrl,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              labelText: _kind == SourceKind.addon ? 'Addon link' : 'Server URL',
+              labelText: _kind == SourceKind.addon
+                  ? 'Addon link'
+                  : 'Server URL',
               hintText: _kind == SourceKind.addon
                   ? 'https://example.org/manifest.json'
                   : 'https://music.example.com',
@@ -380,8 +395,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 labelText: _isEditing
                     ? 'Password / token (leave blank to keep)'
                     : (_kind == SourceKind.subsonic
-                        ? 'Password or API key'
-                        : 'Password'),
+                          ? 'Password or API key'
+                          : 'Password'),
                 labelStyle: const TextStyle(color: Colors.white70),
                 border: const OutlineInputBorder(),
               ),

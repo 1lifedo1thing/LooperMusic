@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -352,13 +353,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     Widget row(
       String title,
       String desc,
-      IconData icon,
+      Widget icon,
       bool on,
       Future<void> Function() request,
     ) => SetupRow(
       title: title,
       description: desc,
-      icon: Icon(icon, size: 16, color: Colors.white),
+      icon: icon,
       trailing: SetupCheck(on: on),
       filled: on,
       onTap: on ? null : request,
@@ -372,7 +373,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           row(
             l10n.setupNotifications,
             l10n.welcomeNotificationDesc,
-            Icons.notifications_active_rounded,
+            SvgPicture.asset(
+              'assets/icons/app/notification.svg',
+              height: 16,
+              colorFilter: const ColorFilter.mode(
+                Colors.white,
+                BlendMode.srcIn,
+              ),
+            ),
             _notificationGranted,
             _requestNotificationPermission,
           ),
@@ -381,7 +389,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           row(
             l10n.setupMusicAudio,
             l10n.welcomeMusicAudioDesc,
-            Icons.music_note_rounded,
+            Icon(Icons.music_note_rounded, size: 16, color: Colors.white),
             _audioGranted,
             _requestAudioPermission,
           ),
@@ -389,7 +397,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
             row(
               l10n.setupAllFiles,
               l10n.welcomeAllFilesDesc,
-              Icons.description_rounded,
+              Icon(Icons.description_rounded, size: 16, color: Colors.white),
               _allFilesGranted,
               _requestAllFilesPermission,
             ),

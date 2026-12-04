@@ -104,15 +104,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 53,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
+                const SizedBox(height: 15),
+                const SheetDragHandle(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
                   child: Row(

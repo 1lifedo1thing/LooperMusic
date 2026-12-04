@@ -58,9 +58,9 @@ class PlayerGradientBackground extends StatelessWidget {
               center: Alignment.topCenter,
               radius: 1.6,
               colors: [
-                tint(scheme.primary, 0.55),
-                tint(scheme.primary, 0.28),
-                tint(scheme.primary, 0.14),
+                tint(scheme.primary, 0.62),
+                tint(scheme.primary, 0.38),
+                tint(scheme.primary, 0.22),
               ],
               stops: const [0.0, 0.5, 1.0],
             ),

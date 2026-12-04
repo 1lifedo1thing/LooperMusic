@@ -222,8 +222,9 @@ class SourceRegistry {
       );
     }
     if (cfg.kind == SourceKind.addon) {
-      final effectiveUrl =
-          (secret != null && secret.isNotEmpty) ? secret : cfg.baseUrl;
+      final effectiveUrl = (secret != null && secret.isNotEmpty)
+          ? secret
+          : cfg.baseUrl;
       return AddonSource(
         config: cfg,
         client: AddonClient(baseUrl: effectiveUrl, sourceLabel: cfg.label),

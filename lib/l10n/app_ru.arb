@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "Стилизованные значки управления",
   "m3StyledIconsDesc": "Использовать оформленные значки «Назад», «Воспроизведение/Пауза» и «Далее» из других стилей плеера",
   "sortTrackNumber": "Номер трека",
-  "thanksForUsingLooper": "Сделано с любовью · Спасибо за использование Looper"
+  "thanksForUsingLooper": "Сделано с любовью · Спасибо за использование Looper",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

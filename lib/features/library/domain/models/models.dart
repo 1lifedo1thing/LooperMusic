@@ -184,6 +184,9 @@ class AppSettings {
   bool audioFocusRestartOnGain = AppDefaults.audioFocusRestartOnGain;
   bool disableSquiggle = AppDefaults.disableSquiggle;
   bool disableAnimatedDuration = AppDefaults.disableAnimatedDuration;
+  // Show remaining time (-MM:SS) instead of total song duration across all
+  // player styles. Nullable so existing databases default to false.
+  bool? showRemainingTime;
 
   // Progress bar style (Android player + lyrics screen), see
   // ProgressBarStyle. Nullable so databases from before these existed read
@@ -218,6 +221,9 @@ class AppSettings {
   bool alwaysBlurSheets = AppDefaults.alwaysBlurSheets;
   // The Dynamic Theming music bar blur, with that theme off.
   bool blurMusicBar = AppDefaults.blurMusicBar;
+  // Blur the navigation bar (Classic, Capsule, Minimal) when Dynamic Theming
+  // is off. Nullable so existing databases default to false.
+  bool? blurNavbar;
   // Music bar with pill-shaped corners and circular artwork (2.7 shape).
   // Null (never set, including settings saved before it existed): default.
   bool? pillMusicBarPref;
@@ -227,14 +233,21 @@ class AppSettings {
   @ignore
   bool get pillMusicBar => pillMusicBarPref ?? AppDefaults.pillMusicBar;
   // Music bar with the light white frost of 2.7 instead of the dark tint.
+  // A kind of the bar's blur: only while that blur is on (musicBarShouldBlur).
   bool? frostedMusicBarPref;
   @ignore
   bool get frostedMusicBar =>
-      frostedMusicBarPref ?? AppDefaults.frostedMusicBar;
+      (frostedMusicBarPref ?? AppDefaults.frostedMusicBar) &&
+      (enableDynamicTheming ? !disableBlur : blurMusicBar);
   // Music bar style: 'pill', 'sections', 'artglow', 'bare'. Null defaults to 'pill'.
   String? musicBarStylePref;
   @ignore
   String get musicBarStyle => musicBarStylePref ?? 'pill';
+  // Blur Style of Dynamic Theming's tab background (ArtBlurStyle name).
+  // Null: Classic, the original tab blur.
+  String? appBlurStylePref;
+  // Now Playing Blur Style (ArtBlurStyle name). Null: each player style's own.
+  String? playerBlurStylePref;
   // Navbar style: 'premium', 'classic', 'capsule', 'minimal'. Null migrates from classicNavbar.
   String? navbarStylePref;
   @ignore
@@ -294,6 +307,9 @@ class AppSettings {
   // Styled players (card / arc / linear): paint the active lyric line and progress bar in the
   // accent colour (independent of the background choice).
   bool cardAccentColors = AppDefaults.cardAccentColors;
+  // Child toggle of cardAccentColors: replace all white controls, progress
+  // bar, and volume with the accent color instead of only the active lyric.
+  bool? fullAccentColors;
   // Styled players (card / arc / linear): show blurred album artwork as the background
   // when neither plain black nor accent background is active.
   bool playerStyleBlur = AppDefaults.playerStyleBlur;

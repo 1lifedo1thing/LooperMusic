@@ -1575,12 +1575,63 @@ class OnlineFeedSliver extends ConsumerWidget {
     }
     final l10n = AppLocalizations.of(context)!;
     final home = ref.watch(onlineHomeProvider);
+    final status = ref.watch(onlineStatusProvider);
     final taste = ref.watch(tasteProvider);
     final firstLoad = home.loading && home.shelves.isEmpty;
     final topShelves = home.shelves.take(_topShelfCount).toList();
 
     return SliverMainAxisGroup(
       slivers: [
+        if (status == OnlineStatus.offline)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.wifiOff,
+                      size: 16,
+                      color: Colors.white60,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.onlineStatusOffline,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        AppHaptics.light();
+                        ref.read(onlineHomeProvider.notifier).refresh();
+                      },
+                      child: const Icon(
+                        LucideIcons.refreshCw,
+                        size: 15,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (home.loading && home.shelves.isNotEmpty)
           const SliverToBoxAdapter(
             child: Padding(

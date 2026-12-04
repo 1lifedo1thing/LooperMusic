@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
@@ -41,10 +42,12 @@ class LyricsSkeleton extends ConsumerWidget {
       _ => TextAlign.center,
     };
     final style = AppFonts.getLyricsStyle(
-      useNewFontLyrics: settings.useNewFontLyrics,
+      // The family null-checks itself: null = the style's font (Text panel).
+      useNewFontLyrics: true,
       family: settings.customFontFamilyLyrics,
       weightDelta: settings.customFontWeightLyricsDelta,
-      activeWeightDelta: settings.activeLyricsFontWeightDelta,
+      activeWeightDelta: 0,
+      fontWeight: lyricsWeightOverrideOf(settings),
       isActive: false,
       fontSize: 30,
       height: 1.15,

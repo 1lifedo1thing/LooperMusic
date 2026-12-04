@@ -6,6 +6,7 @@ import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/motion/pause_when_offscreen.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -71,7 +72,6 @@ class LyricsProviderTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ListTile(
-      leading: const Icon(LucideIcons.music),
       title: Text(
         l10n.lyricsServices,
         style: AppFonts.settingsStyle(
@@ -85,11 +85,7 @@ class LyricsProviderTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () {
         AppHaptics.light();
         showLyricsServicesSheet(context);
@@ -122,11 +118,7 @@ class OpenSourceLicensesTile extends ConsumerWidget {
           style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
         ),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () {
         AppHaptics.light();
         Navigator.of(context, rootNavigator: true).push(
@@ -175,11 +167,7 @@ class GitHubStarTile extends StatelessWidget {
           ),
         ),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () async {
         AppHaptics.light();
         final Uri uri = Uri.parse(AppLinks.githubRepo);
@@ -304,11 +292,7 @@ class _CheckForUpdatesTileState extends ConsumerState<CheckForUpdatesTile> {
                 value: _checking ? null : update.progress,
               ),
             )
-          : Icon(
-              LucideIcons.chevronRight,
-              color: Colors.white.withValues(alpha: 0.4),
-              size: 18,
-            ),
+          : Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: _check,
     );
   }
@@ -382,7 +366,10 @@ class MaintainersRow extends ConsumerWidget {
         itemBuilder: (context, index) {
           final person = people[index];
           final ImageProvider? image = person.avatarUrl != null
-              ? CachedNetworkImageProvider('${person.avatarUrl}&s=144')
+              ? CachedNetworkImageProvider(
+                  '${person.avatarUrl}&s=144',
+                  cacheManager: artCacheManager,
+                )
               : person.avatarAsset != null
               ? AssetImage(person.avatarAsset!)
               : null;
@@ -988,7 +975,10 @@ class AboutMaintainersCard extends ConsumerWidget {
 
 ImageProvider? _avatarImage(GithubContributor person, int size) =>
     person.avatarUrl != null
-    ? CachedNetworkImageProvider('${person.avatarUrl}&s=$size')
+    ? CachedNetworkImageProvider(
+        '${person.avatarUrl}&s=$size',
+        cacheManager: artCacheManager,
+      )
     : person.avatarAsset != null
     ? AssetImage(person.avatarAsset!)
     : null;
@@ -1390,7 +1380,11 @@ class AboutKofiCard extends StatelessWidget {
           color: const Color(0xFF29ABE0),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(LucideIcons.coffee, size: 20, color: Colors.white),
+        child: SvgPicture.asset(
+          'assets/icons/app/coffee.svg',
+          height: 20,
+          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+        ),
       ),
       onTap: () => _openUrl(AppLinks.koFi),
     );

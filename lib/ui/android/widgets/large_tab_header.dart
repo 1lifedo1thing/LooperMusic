@@ -140,16 +140,19 @@ class RoundIconButton extends StatelessWidget {
 /// The app bar's fade over a list below a [LargeTabHeader]: it shows only
 /// once the list has scrolled, so rows at rest are never dimmed, and then
 /// softens the edge the rows scroll under.
-class TabHeaderFade extends StatefulWidget {
+class TabHeaderFade extends ConsumerStatefulWidget {
   final Widget child;
 
   const TabHeaderFade({super.key, required this.child});
 
   @override
-  State<TabHeaderFade> createState() => _TabHeaderFadeState();
+  ConsumerState<TabHeaderFade> createState() => _TabHeaderFadeState();
 }
 
-class _TabHeaderFadeState extends State<TabHeaderFade> {
+class _TabHeaderFadeState extends ConsumerState<TabHeaderFade> {
+  static const _stops = [0.0, 0.3, 0.5, 0.7, 0.88, 1.0];
+  static const _fade = [1.0, 1.0, 0.7, 0.3, 0.08, 0.0];
+
   final _scrolled = ValueNotifier(false);
 
   @override
@@ -167,6 +170,16 @@ class _TabHeaderFadeState extends State<TabHeaderFade> {
 
   @override
   Widget build(BuildContext context) {
+    // Blur / Gradient tab backgrounds show through the tab: a surface-colour
+    // fade drew a black band over them.
+    final seeThrough = ref.watch(
+      settingsProvider.select(
+        (s) => s.enableDynamicTheming || s.keepBackgroundGradient,
+      ),
+    );
+    // shortcut: no fade over Blur / Gradient backgrounds (a ShaderMask of
+    // the rows washed the list grey on device); rows end at a clean edge.
+    if (seeThrough) return widget.child;
     final surface = Theme.of(context).colorScheme.surface;
     return Stack(
       children: [
@@ -196,14 +209,9 @@ class _TabHeaderFadeState extends State<TabHeaderFade> {
                     // black, then an eased fade: a plain linear ramp left a
                     // visible line where it met the header.
                     colors: [
-                      surface,
-                      surface,
-                      surface.withValues(alpha: 0.7),
-                      surface.withValues(alpha: 0.3),
-                      surface.withValues(alpha: 0.08),
-                      surface.withValues(alpha: 0),
+                      for (final f in _fade) surface.withValues(alpha: f),
                     ],
-                    stops: const [0, 0.3, 0.5, 0.7, 0.88, 1],
+                    stops: _stops,
                   ),
                 ),
               ),

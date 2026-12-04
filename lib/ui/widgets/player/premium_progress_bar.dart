@@ -226,6 +226,9 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           ref.watch(settingsProvider.select(ProgressBarStyle.fromSettings)),
     );
 
+    final showRemaining = ref.watch(
+      settingsProvider.select((s) => s.showRemainingTime ?? false),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -238,7 +241,15 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildAnimatedDuration(_formatDuration(displayPosition), false),
-                _buildAnimatedDuration(_formatDuration(widget.duration), true),
+                _buildAnimatedDuration(
+                  UiUtils.formatTotalOrRemaining(
+                    displayPosition,
+                    widget.duration,
+                    showRemaining: showRemaining,
+                    showHours: widget.duration.inHours > 0,
+                  ),
+                  true,
+                ),
               ],
             ),
           ),

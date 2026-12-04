@@ -38,7 +38,6 @@ import 'song_tile.dart';
 
 import 'package:looper_player/core/utils/ui_utils.dart';
 
-
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/ui/widgets/sheets/add_to_playlist_sheet.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';

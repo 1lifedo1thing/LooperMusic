@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
@@ -90,11 +91,7 @@ List<Widget> onlineDownloadTiles(WidgetRef ref) =>
     : const [];
 
 /// Animated artwork look (player-screen only), shown under Now Playing.
-List<Widget> animatedArtworkTiles(
-  WidgetRef ref, {
-  bool classic = true,
-  bool studio = false,
-}) {
+List<Widget> animatedArtworkTiles(WidgetRef ref, {bool classic = true}) {
   // Animated artwork is fetched online, so it hides with online music.
   if (!onlineAvailable ||
       !ref.watch(onlineSettingsProvider.select((s) => s.enabled))) {
@@ -108,7 +105,6 @@ List<Widget> animatedArtworkTiles(
     if (artworkOn) ...[
       const _AnimatedArtworkSourceTile(),
       const _AnimateAlbumCoverTile(),
-      // Studio follows the Immersive toggle too (its edge-to-edge artwork).
       if (classic) const _AmbientGlowTile(),
     ],
   ];
@@ -145,7 +141,7 @@ class _Switch extends ConsumerWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
+  Widget build(BuildContext context, WidgetRef ref) => SettingsSwitchTile(
     secondary: Icon(icon, color: Colors.white70),
     title: Text(title, style: _title()),
     subtitle: subtitle == null
@@ -290,7 +286,6 @@ class _RefreshTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.refreshCw),
       title: Text(l10n.onlineRefresh, style: _title()),
       subtitle: settingsDesc(
         context,
@@ -322,10 +317,9 @@ class ContentRegionTile extends ConsumerWidget {
         : ContentRegions.nameFor(region);
 
     return ListTile(
-      leading: const Icon(LucideIcons.globe),
       title: Text(l10n.onlineContentRegion, style: _title()),
       subtitle: Text(displaySubtitle, style: _sub()),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () => _showRegionPicker(context, ref, l10n, autoCountry, region),
     );
   }
@@ -402,20 +396,11 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
       builder: (context, scrollController) => Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 15, 20, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                const SheetDragHandle(),
                 const SizedBox(height: 16),
                 Text(
                   l10n.onlineContentRegion,
@@ -468,10 +453,6 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
               children: [
                 if (_filter.isEmpty)
                   ListTile(
-                    leading: const Icon(
-                      LucideIcons.sparkles,
-                      color: Colors.white70,
-                    ),
                     title: Text(
                       l10n.onlineContentRegionAuto(
                         ContentRegions.nameFor(widget.autoCountry),
@@ -540,14 +521,13 @@ class OnlineAccountTile extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final name = auth.session?.displayName ?? auth.session?.microgAccount;
     return ListTile(
-      leading: const Icon(LucideIcons.circleUser),
       title: Text(l10n.accountTitle, style: _title()),
       subtitle: Text(switch (auth.status) {
         AuthStatus.signedIn => l10n.accountSignedInAs(name ?? ''),
         AuthStatus.expired => l10n.accountExpired,
         _ => l10n.accountSignedOutDesc,
       }, style: _sub()),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () => Navigator.of(
         context,
       ).push(riseRoute(const AccountManagementScreen())),
@@ -561,13 +541,12 @@ class _TasteTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.onlineYourTaste, style: _title()),
       subtitle: settingsDesc(
         context,
         Text(l10n.onlineYourTasteDesc, style: _sub()),
       ),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () =>
           Navigator.of(context).push(riseRoute(const TasteProfilesScreen())),
     );
@@ -606,15 +585,11 @@ class _QualityTile extends ConsumerWidget {
       OnlineQuality.low => l10n.onlineQualityLow,
     };
     return ListTile(
-      leading: Icon(
-        mobile ? LucideIcons.signal : LucideIcons.wifi,
-        color: Colors.white70,
-      ),
       title: Text(
         mobile ? l10n.onlineQualityMobile : l10n.onlineQualityWifi,
         style: _title(),
       ),
-      trailing: DropdownButton<OnlineQuality>(
+      trailing: SettingsDropdown<OnlineQuality>(
         value: value,
         underline: const SizedBox.shrink(),
         dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -710,7 +685,7 @@ class _CachePlayedMobileTile extends ConsumerWidget {
   }
 }
 
-class _CacheLimitTile extends ConsumerWidget {
+class _CacheLimitTile extends ConsumerWidget implements SettingsStandaloneCard {
   const _CacheLimitTile();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -750,7 +725,6 @@ class _CacheTileState extends State<_CacheTile> {
       builder: (context, snap) {
         final mb = ((snap.data ?? 0) / (1024 * 1024)).toStringAsFixed(1);
         return ListTile(
-          leading: const Icon(LucideIcons.trash2),
           title: Text(l10n.onlineClearCache, style: _title()),
           subtitle: settingsDesc(
             context,
@@ -797,7 +771,6 @@ class _DownloadDirTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final s = ref.watch(onlineSettingsProvider);
     return ListTile(
-      leading: const Icon(LucideIcons.folder),
       title: Text(l10n.downloadFolder, style: _title()),
       subtitle: Text(
         s.downloadDir ?? 'Default (Music/Looper)',
@@ -805,7 +778,7 @@ class _DownloadDirTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () async {
         final path = await FolderPickerHelper.pickFolderPathOnly(context);
         if (path != null && path.trim().isNotEmpty) {
@@ -841,9 +814,8 @@ class _DownloadQualityTile extends ConsumerWidget {
       OnlineQuality.low => l10n.onlineQualityLow,
     };
     return ListTile(
-      leading: const Icon(LucideIcons.arrowDownToLine),
       title: Text(l10n.downloadQuality, style: _title()),
-      trailing: DropdownButton<OnlineQuality>(
+      trailing: SettingsDropdown<OnlineQuality>(
         value: s.downloadQuality,
         underline: const SizedBox.shrink(),
         dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -876,13 +848,12 @@ class _AnimatedArtworkModeTile extends ConsumerWidget {
       AnimatedArtworkMode.never => l10n.animatedArtworksNever,
     };
     return ListTile(
-      leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.animatedArtworks, style: _title()),
       subtitle: settingsDesc(
         context,
         Text(l10n.animatedArtworksDesc, style: _sub()),
       ),
-      trailing: DropdownButton<AnimatedArtworkMode>(
+      trailing: SettingsDropdown<AnimatedArtworkMode>(
         value: s.mode,
         underline: const SizedBox.shrink(),
         dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -916,7 +887,6 @@ class _AnimatedArtworkSourceTile extends ConsumerWidget {
       AnimatedArtworkSource.appleThenYoutube => 'Apple, then YouTube',
     };
     return ListTile(
-      leading: const Icon(LucideIcons.clapperboard),
       title: Text('Artwork Source', style: _title()),
       subtitle: settingsDesc(
         context,
@@ -928,7 +898,7 @@ class _AnimatedArtworkSourceTile extends ConsumerWidget {
           style: _sub(),
         ),
       ),
-      trailing: DropdownButton<AnimatedArtworkSource>(
+      trailing: SettingsDropdown<AnimatedArtworkSource>(
         value: s.source,
         underline: const SizedBox.shrink(),
         dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -1031,9 +1001,8 @@ class _AnimatedArtworkCacheLimitTile extends ConsumerWidget {
     String label(int mb) => mb >= 1024 ? '${(mb / 1024).round()} GB' : '$mb MB';
 
     return ListTile(
-      leading: const Icon(LucideIcons.hardDrive),
       title: Text(l10n.animatedArtworkCacheLimit, style: _title()),
-      trailing: DropdownButton<int>(
+      trailing: SettingsDropdown<int>(
         value: s.cacheLimitMB,
         underline: const SizedBox.shrink(),
         dropdownColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -1060,7 +1029,6 @@ class _ClearAnimatedArtworkCacheTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
       title: Text(
         l10n.clearAnimatedArtworkCache,
         style: AppFonts.settingsStyle(color: Colors.redAccent),
@@ -1091,10 +1059,9 @@ class _SourcesTile extends ConsumerWidget {
         ? 'Add a lossless source'
         : 'YouTube, plus $extraCount more';
     return ListTile(
-      leading: const Icon(LucideIcons.server, color: Colors.white70),
       title: Text('Sources', style: _title()),
       subtitle: Text(sub, style: _sub()),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () {
         Navigator.of(context).push(riseRoute(const SourcesScreen()));
       },
@@ -1113,9 +1080,8 @@ class _SourceCacheLimitTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(sourceSettingsProvider);
     return ListTile(
-      leading: const Icon(LucideIcons.hardDrive, color: Colors.white70),
       title: Text('Lossless cache limit', style: _title()),
-      trailing: DropdownButton<int>(
+      trailing: SettingsDropdown<int>(
         value: _limits.contains(settings.sourceCacheLimitMB)
             ? settings.sourceCacheLimitMB
             : 2048,
@@ -1163,7 +1129,6 @@ class _SourceCacheTileState extends State<_SourceCacheTile> {
   Widget build(BuildContext context) {
     final mb = ((_bytes ?? 0) / (1024 * 1024)).toStringAsFixed(1);
     return ListTile(
-      leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
       title: Text(
         'Clear lossless cache',
         style: AppFonts.settingsStyle(color: Colors.redAccent),

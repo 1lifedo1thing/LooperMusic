@@ -235,8 +235,7 @@ class AdvancedLyricLine extends ConsumerWidget {
 
     // Glow for colored active lines, not plain white.
     final useDynamicColor =
-        !activeLyricsIsWhite(settings) &&
-        screenStyle != LyricsScreenStyle.oled;
+        !activeLyricsIsWhite(settings) && screenStyle != LyricsScreenStyle.oled;
 
     final activeColor =
         resolved.activeColorOverride ??
@@ -262,7 +261,7 @@ class AdvancedLyricLine extends ConsumerWidget {
       useNewFontLyrics: true,
       family: resolved.family,
       weightDelta: settings.customFontWeightLyricsDelta,
-      activeWeightDelta: settings.activeLyricsFontWeightDelta,
+      activeWeightDelta: 0,
       isActive: lit,
       fontWeight: (isBigType && synced && !lit)
           ? FontWeight.w500

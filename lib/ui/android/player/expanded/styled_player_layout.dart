@@ -52,6 +52,7 @@ import 'package:looper_player/features/playback/data/quality_check_service.dart'
 import 'package:looper_player/ui/widgets/player/quality_badge.dart';
 
 part 'studio_player_layout.dart';
+part 'art_blur_background.dart';
 
 /// The two Figma Now Playing layouts (Settings > Now Playing > Player Style).
 /// The classic layout lives in AndroidExpandedPlayer and is untouched; these
@@ -305,6 +306,11 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               child: Center(child: child),
             );
 
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -461,6 +467,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                       '$_icons/next.svg',
                       width: 22 * s,
                       height: 19 * s,
+                      colorFilter: fullFilter,
                     ),
                   ),
                 ),
@@ -486,6 +493,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     '$_icons/next.svg',
                     width: 22 * s,
                     height: 19 * s,
+                    colorFilter: fullFilter,
                   ),
                 ),
                 FluidSectionMotion.transportRow,
@@ -505,6 +513,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     '$_icons/queue_button.svg',
                     width: 30 * s,
                     height: 30 * s,
+                    colorFilter: fullFilter,
                   ),
                 ),
                 FluidSectionMotion.utilityRow,
@@ -847,6 +856,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
     );
     final accent = ref.watch(settingsProvider.select((s) => s.accent));
     final blur = ref.watch(settingsProvider.select((s) => s.playerStyleBlur));
+    final m3Override = playerBlurOverride(ref, ArtBlurStyle.expressive);
+    final m3Darkness = _musicDarkness(ref);
     final blackBg = ref.watch(
       settingsProvider.select((s) => s.cardBlackBackground),
     );
@@ -919,10 +930,16 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
         );
 
         Widget starBtn({double? radius, Color? bg}) {
+          final fullAccent = ref.watch(_fullAccentColorProvider);
+          final useFullAccent = fullAccent != Colors.white;
+          final starCol = useFullAccent ? fullAccent : const Color(0xFFFFD54F);
           return LikeCelebrationSlot(
             isLiked: isStarred,
             starSize: 22 * s,
-            starColor: const Color(0xFFFFD54F),
+            starColor: starCol,
+            unlikedColor: useFullAccent
+                ? fullAccent.withValues(alpha: 0.35)
+                : null,
             onToggle: _playback.toggleFavorite,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -948,10 +965,12 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   child: PlayerControlIcon(
                     isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
                     color: isStarred
-                        ? const Color(0xFFFFD54F)
-                        : (bg != null
-                              ? c.on
-                              : Colors.white.withValues(alpha: 0.85)),
+                        ? starCol
+                        : (useFullAccent
+                              ? fullAccent.withValues(alpha: 0.75)
+                              : (bg != null
+                                    ? c.on
+                                    : Colors.white.withValues(alpha: 0.85))),
                     size: 22 * s,
                   ),
                 ),
@@ -2372,6 +2391,11 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
             );
         }
 
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -2383,11 +2407,19 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                         fit: StackFit.expand,
                         children: [
                           const ColoredBox(color: Color(0xFF08080A)),
-                          _FigmaBackground(
-                            key: const ValueKey('m3_blur'),
-                            song: song,
-                            blur: blur,
-                          ),
+                          if (blur && m3Override != null)
+                            ArtBlurBackground(
+                              key: ValueKey(('m3_blur', m3Override)),
+                              song: song,
+                              style: m3Override,
+                              darkness: m3Darkness,
+                            )
+                          else
+                            _FigmaBackground(
+                              key: const ValueKey('m3_blur'),
+                              song: song,
+                              blur: blur,
+                            ),
                           TweenAnimationBuilder<Color?>(
                             tween: ColorTween(end: c.glow),
                             duration: kPlayerBackgroundFade,
@@ -2557,6 +2589,10 @@ mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         if (!isNext && !isPrev) return;
         AppHaptics.light();
         final playback = ref.read(playbackProvider.notifier);
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
         isNext ? playback.skipNext() : playback.skipPrevious(force: true);
       },
       onHorizontalDragCancel: () => _artDragDx = 0.0,
@@ -2670,20 +2706,15 @@ Widget nowPlayingBackground(
   final bool art =
       (settings.enableDynamicTheming || settings.playerDynamicBackground) &&
       song.artPath != null;
+  final kind =
+      playerBlurOverride(ref, ArtBlurStyle.classic) ?? ArtBlurStyle.classic;
   return PlayerBackgroundSwitcher(
     child: art
-        ? Stack(
-            key: const ValueKey('art'),
-            fit: StackFit.expand,
-            children: [
-              BlurredBackgroundArt(
-                song: song,
-                zoom: 1.08,
-                motion: false,
-                crossfade: true,
-              ),
-              ColoredBox(color: Colors.black.withValues(alpha: darkness)),
-            ],
+        ? ArtBlurBackground(
+            key: ValueKey(('art', kind)),
+            song: song,
+            style: kind,
+            darkness: darkness,
           )
         : settings.enablePlayerGradient
         ? SizedBox.expand(
@@ -2698,6 +2729,11 @@ Widget nowPlayingBackground(
             color: Theme.of(context).colorScheme.surface,
           ),
   );
+}
+
+double _musicDarkness(WidgetRef ref) {
+  final d = ref.watch(settingsProvider.select((s) => s.musicDarkness));
+  return d.isNaN ? 0.62 : d;
 }
 
 /// Each kind of background has its own key, so switching kinds crossfades.
@@ -2728,9 +2764,15 @@ Widget _styledBackgroundFor(
         final musicDarkness = ref.watch(
           settingsProvider.select((s) => s.musicDarkness),
         );
+        // musicDarkness defaults to 0.62 for dimming bright blurred artwork;
+        // applying it unscaled on top of an already surface-blended gradient
+        // crushes the Accent background to black.
+        final double accentGradientDarkness = musicDarkness.isNaN
+            ? 0.22
+            : (musicDarkness * 0.35).clamp(0.0, 0.45);
         return PlayerGradientBackground(
           key: const ValueKey('gradient'),
-          darkness: musicDarkness,
+          darkness: accentGradientDarkness,
           animated: animated,
         );
       }
@@ -2746,6 +2788,16 @@ Widget _styledBackgroundFor(
     }
   }
   final blur = ref.watch(settingsProvider.select((s) => s.playerStyleBlur));
+  // The M3 styles draw their own over this, so only Studio's look is native.
+  final override = playerBlurOverride(ref, ArtBlurStyle.studio);
+  if (blur && override != null) {
+    return ArtBlurBackground(
+      key: ValueKey(override),
+      song: song,
+      style: override,
+      darkness: _musicDarkness(ref),
+    );
+  }
   return _FigmaBackground(key: const ValueKey('figma'), song: song, blur: blur);
 }
 
@@ -2873,6 +2925,7 @@ class _PlayPauseButton extends ConsumerWidget {
       playbackProvider.select((p) => p.isBuffering),
     );
     final l10n = AppLocalizations.of(context)!;
+    final activeColor = ref.watch(_fullAccentColorProvider);
     return _IconTap(
       semanticLabel: isPlaying ? l10n.pause : l10n.play,
       onTap: () {
@@ -2893,14 +2946,17 @@ class _PlayPauseButton extends ConsumerWidget {
               key: ValueKey(isPlaying),
               width: 19 * scale,
               height: 22 * scale,
+              colorFilter: activeColor == Colors.white
+                  ? null
+                  : ColorFilter.mode(activeColor, BlendMode.srcIn),
             ),
           ),
           if (isBuffering)
             SizedBox.square(
               dimension: 40 * scale,
-              child: const CircularProgressIndicator(
+              child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white54,
+                color: activeColor.withValues(alpha: 0.54),
               ),
             ),
         ],
@@ -3153,6 +3209,11 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
         final double t = _c.value;
         // Closed: nothing painted or hit tested.
         if (t == 0.0) return const SizedBox.shrink();
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -3271,6 +3332,20 @@ final _activeColorProvider = Provider<Color>(
       return (s.cardAccentColors || s.playerStyleAccent)
           ? s.accent
           : Colors.white;
+    }),
+  ),
+);
+
+/// Accent colour for controls, progress bar, and volume when both Accent
+/// Colors and its Full Accent child toggle are enabled; otherwise white.
+final _fullAccentColorProvider = Provider<Color>(
+  (ref) => ref.watch(
+    settingsProvider.select((s) {
+      final style = PlayerLayoutStyle.fromSetting(s.playerStyle);
+      if (style == PlayerLayoutStyle.classic) return s.accent;
+      final accentOn = s.cardAccentColors || s.playerStyleAccent;
+      final fullOn = s.fullAccentColors ?? false;
+      return accentOn && fullOn ? s.accent : Colors.white;
     }),
   ),
 );
@@ -4003,7 +4078,7 @@ class _ArcSeekBarState extends ConsumerState<_ArcSeekBar>
           RepaintBoundary(
             child: CustomPaint(
               painter: _ArcPainter(
-                color: ref.watch(_activeColorProvider),
+                color: ref.watch(_fullAccentColorProvider),
                 center: _center,
                 rx: widget.rx * sx,
                 ry: widget.ry * s,
@@ -4016,7 +4091,13 @@ class _ArcSeekBarState extends ConsumerState<_ArcSeekBar>
           ),
           label(UiUtils.formatPlaybackDuration(shown), widget.leftLabel, 40.05),
           label(
-            UiUtils.formatPlaybackDuration(duration),
+            UiUtils.formatTotalOrRemaining(
+              shown,
+              duration,
+              showRemaining: ref.watch(
+                settingsProvider.select((s) => s.showRemainingTime ?? false),
+              ),
+            ),
             widget.rightLabel,
             -40.6,
           ),
@@ -4140,7 +4221,7 @@ class _LinearSeekRowState extends ConsumerState<_LinearSeekRow>
                       widthFactor: math.max(f, 0.0001),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: ref.watch(_activeColorProvider),
+                          color: ref.watch(_fullAccentColorProvider),
                           borderRadius: BorderRadius.circular(
                             (widget.barHeight / 2) * s,
                           ),
@@ -4158,7 +4239,13 @@ class _LinearSeekRowState extends ConsumerState<_LinearSeekRow>
           child: Padding(
             padding: EdgeInsets.only(left: 6 * s),
             child: _timeText(
-              UiUtils.formatPlaybackDuration(duration),
+              UiUtils.formatTotalOrRemaining(
+                shown,
+                duration,
+                showRemaining: ref.watch(
+                  settingsProvider.select((s) => s.showRemainingTime ?? false),
+                ),
+              ),
               s,
               align: TextAlign.right,
             ),
@@ -4414,6 +4501,11 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
         final double textLeft = arc ? 526 : 437;
         final double lyricsTop = arc ? 27 : 46;
 
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -4511,6 +4603,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                       '$_icons/next.svg',
                       width: 22 * s,
                       height: 19 * s,
+                      colorFilter: fullFilter,
                     ),
                   ),
                 ),
@@ -4536,6 +4629,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                     '$_icons/next.svg',
                     width: 22 * s,
                     height: 19 * s,
+                    colorFilter: fullFilter,
                   ),
                 ),
                 FluidSectionMotion.transportRow,
@@ -4564,6 +4658,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                     '$_icons/queue_button.svg',
                     width: 30 * s,
                     height: 30 * s,
+                    colorFilter: fullFilter,
                   ),
                 ),
                 FluidSectionMotion.utilityRow,
@@ -4712,6 +4807,8 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
     );
     final accent = ref.watch(settingsProvider.select((s) => s.accent));
     final blur = ref.watch(settingsProvider.select((s) => s.playerStyleBlur));
+    final m3Override = playerBlurOverride(ref, ArtBlurStyle.expressive);
+    final m3Darkness = _musicDarkness(ref);
     final blackBg = ref.watch(
       settingsProvider.select((s) => s.cardBlackBackground),
     );
@@ -4824,6 +4921,11 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           );
         }
 
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -4835,7 +4937,14 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                         fit: StackFit.expand,
                         children: [
                           const ColoredBox(color: Color(0xFF08080A)),
-                          if (blur)
+                          if (blur && m3Override != null)
+                            ArtBlurBackground(
+                              key: ValueKey(('m3_land_blur', m3Override)),
+                              song: song,
+                              style: m3Override,
+                              darkness: m3Darkness,
+                            )
+                          else if (blur)
                             _FigmaBackground(
                               key: const ValueKey('m3_land_blur'),
                               song: song,
@@ -5650,7 +5759,7 @@ class _LandscapeArcSeekBarState extends ConsumerState<_LandscapeArcSeekBar>
           RepaintBoundary(
             child: CustomPaint(
               painter: _ArcPainter(
-                color: ref.watch(_activeColorProvider),
+                color: ref.watch(_fullAccentColorProvider),
                 center: c,
                 rx: _rx * s,
                 ry: _ry * s,
@@ -5666,7 +5775,13 @@ class _LandscapeArcSeekBarState extends ConsumerState<_LandscapeArcSeekBar>
             const Offset(107.5, 154.5),
           ),
           label(
-            UiUtils.formatPlaybackDuration(duration),
+            UiUtils.formatTotalOrRemaining(
+              shown,
+              duration,
+              showRemaining: ref.watch(
+                settingsProvider.select((s) => s.showRemainingTime ?? false),
+              ),
+            ),
             const Offset(106, -166.5),
           ),
         ],
@@ -5764,6 +5879,10 @@ class _LyricsArcControlsState extends ConsumerState<LyricsArcControls>
         );
 
         final playback = ref.read(playbackProvider.notifier);
+        final fullAccent = ref.watch(_fullAccentColorProvider);
+        final fullFilter = fullAccent == Colors.white
+            ? null
+            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
         return SizedBox(
           height: _boxH * s,
           child: Stack(
@@ -5788,7 +5907,7 @@ class _LyricsArcControlsState extends ConsumerState<LyricsArcControls>
                     child: RepaintBoundary(
                       child: CustomPaint(
                         painter: _ArcPainter(
-                          color: ref.watch(_activeColorProvider),
+                          color: ref.watch(_fullAccentColorProvider),
                           center: center,
                           rx: _rx * s,
                           ry: _ry * s,
@@ -5808,7 +5927,15 @@ class _LyricsArcControlsState extends ConsumerState<LyricsArcControls>
                 40.05,
               ),
               label(
-                UiUtils.formatPlaybackDuration(duration),
+                UiUtils.formatTotalOrRemaining(
+                  shown,
+                  duration,
+                  showRemaining: ref.watch(
+                    settingsProvider.select(
+                      (s) => s.showRemainingTime ?? false,
+                    ),
+                  ),
+                ),
                 const Offset(362.9, 390.4),
                 -40.6,
               ),
@@ -5827,6 +5954,7 @@ class _LyricsArcControlsState extends ConsumerState<LyricsArcControls>
                       '$_icons/next.svg',
                       width: 22 * s,
                       height: 19 * s,
+                      colorFilter: fullFilter,
                     ),
                   ),
                 ),
@@ -5851,6 +5979,7 @@ class _LyricsArcControlsState extends ConsumerState<LyricsArcControls>
                     '$_icons/next.svg',
                     width: 22 * s,
                     height: 19 * s,
+                    colorFilter: fullFilter,
                   ),
                 ),
               ),

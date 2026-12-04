@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "Gestaltete Steuersymbole",
   "m3StyledIconsDesc": "Die gestalteten Symbole für Zurück, Wiedergabe/Pause und Weiter der anderen Player-Stile verwenden",
   "sortTrackNumber": "Titelnummer",
-  "thanksForUsingLooper": "Mit Liebe gemacht · Danke, dass du Looper nutzt"
+  "thanksForUsingLooper": "Mit Liebe gemacht · Danke, dass du Looper nutzt",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

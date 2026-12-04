@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/ui/widgets/common/queue_add_icon.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/responsive.dart';
@@ -72,6 +74,14 @@ void showSongOptionsBottomSheet({
         ),
   );
 }
+
+/// A menu icon from assets/icons/player_styles (Frame 68016), tinted.
+Widget _menuIcon(String name, Color color, [double size = 18]) =>
+    SvgPicture.asset(
+      'assets/icons/player_styles/$name.svg',
+      height: size,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    );
 
 class _SongOptionsSheetContent extends ConsumerWidget {
   final Song song;
@@ -247,17 +257,8 @@ class _SongOptionsSheetContent extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 12),
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          const SizedBox(height: 15),
+          const SheetDragHandle(),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
             child: Row(
@@ -320,7 +321,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                     final options = <Widget>[
                       MenuOptionTile(
                         label: l10n.playNext,
-                        icon: LucideIcons.playCircle,
+                        iconWidget: _menuIcon('play', accentColor, 16),
                         iconColor: accentColor,
                         onTap: () {
                           AppHaptics.light();
@@ -336,7 +337,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                       ),
                       MenuOptionTile(
                         label: l10n.addToQueue,
-                        iconWidget: QueueAddIcon(size: 22, color: accentColor),
+                        iconWidget: _menuIcon('menu_queue', accentColor),
                         iconColor: accentColor,
                         onTap: () {
                           AppHaptics.light();
@@ -352,7 +353,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                       ),
                       MenuOptionTile(
                         label: l10n.addToPlaylists,
-                        icon: LucideIcons.listMusic,
+                        iconWidget: _menuIcon('menu_playlist', accentColor),
                         iconColor: accentColor,
                         onTap: () {
                           AppHaptics.light();
@@ -435,7 +436,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                       if (showEqualizerAndTechnicalInfoOptions)
                         MenuOptionTile(
                           label: l10n.equalizer,
-                          icon: LucideIcons.sliders,
+                          iconWidget: _menuIcon('menu_eq', accentColor),
                           iconColor: accentColor,
                           onTap: () {
                             AppHaptics.light();
@@ -448,7 +449,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         ),
                       MenuOptionTile(
                         label: l10n.songDetails,
-                        icon: LucideIcons.info,
+                        iconWidget: _menuIcon('menu_info', accentColor),
                         iconColor: accentColor,
                         onTap: () {
                           AppHaptics.light();
@@ -497,9 +498,10 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                               label: isDownloaded
                                   ? l10n.downloaded
                                   : l10n.download,
-                              icon: isDownloaded
-                                  ? LucideIcons.check
-                                  : LucideIcons.download,
+                              icon: isDownloaded ? LucideIcons.check : null,
+                              iconWidget: isDownloaded
+                                  ? null
+                                  : _menuIcon('menu_download', accentColor),
                               iconColor: isDownloaded
                                   ? Colors.white38
                                   : accentColor,
@@ -800,37 +802,21 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             },
           )
         // Local songs have nothing to download: Play next takes the slot.
-        : _gridTile(
-            const Icon(
-              Icons.playlist_play_rounded,
-              size: 16,
-              color: Colors.white,
-            ),
-            l10n.playNext,
-            () {
-              AppHaptics.light();
-              playback.addNext(song);
-              Navigator.pop(context);
-              snack(l10n.willPlayNext);
-            },
-          );
-
-    final rows = <Widget>[
-      if (song.isOnline)
-        _rowTile(
-          const Icon(
-            Icons.playlist_play_rounded,
-            size: 18,
-            color: Colors.white,
-          ),
-          l10n.playNext,
-          () {
+        : _gridTile(_svg('play', size: 12), l10n.playNext, () {
             AppHaptics.light();
             playback.addNext(song);
             Navigator.pop(context);
             snack(l10n.willPlayNext);
-          },
-        ),
+          });
+
+    final rows = <Widget>[
+      if (song.isOnline)
+        _rowTile(_svg('play', size: 14), l10n.playNext, () {
+          AppHaptics.light();
+          playback.addNext(song);
+          Navigator.pop(context);
+          snack(l10n.willPlayNext);
+        }),
       _rowTile(_svg('menu_queue'), l10n.addToQueue, () {
         AppHaptics.light();
         playback.addToQueue(song);
@@ -982,15 +968,8 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 53,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
+            const SizedBox(height: 15),
+            const SheetDragHandle(),
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
               child: Row(
@@ -1026,9 +1005,9 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                       ],
                     ),
                   ),
-                  IconButton(
+                  InfoCircleButton(
                     tooltip: l10n.songDetails,
-                    onPressed: () {
+                    onTap: () {
                       AppHaptics.light();
                       Navigator.pop(context);
                       showModalBottomSheet(
@@ -1040,7 +1019,6 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                             SongDetailsBottomSheet(song: song),
                       );
                     },
-                    icon: _svg('menu_info'),
                   ),
                 ],
               ),

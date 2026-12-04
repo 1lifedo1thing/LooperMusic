@@ -114,11 +114,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
                     : lyricsState.rawLrc == null
                     ? KeyedSubtree(
                         key: const ValueKey('empty'),
-                        child: _buildNoLyricsState(
-                          context,
-                          l10n,
-                          primaryColor,
-                        ),
+                        child: _buildNoLyricsState(context, l10n, primaryColor),
                       )
                     : AdvancedLyricRenderer(
                         key: const ValueKey('lyrics'),

@@ -71,7 +71,9 @@ class SourceResolver {
   }
 
   /// Decides the [StreamRequest] for the current network connection.
-  static Future<StreamRequest> requestForNow({bool isLosslessOutput = true}) async {
+  static Future<StreamRequest> requestForNow({
+    bool isLosslessOutput = true,
+  }) async {
     final s = SourceSettingsNotifier.current;
     final metered = await isNetworkMetered();
     var q = metered ? s.qualityMobile : s.qualityWifi;
@@ -146,11 +148,15 @@ class SourceResolver {
 
       if (allowNetwork) {
         final active = await SourceRegistry.instance.activeSources();
-        final ytIdx = active.indexWhere((src) => src.configId == SourceConfig.youtubeId);
+        final ytIdx = active.indexWhere(
+          (src) => src.configId == SourceConfig.youtubeId,
+        );
         final above = (ytIdx == -1 ? active : active.sublist(0, ytIdx))
-            .where((src) =>
-                src.kind.canServeLossless &&
-                !_failed.contains((song.path, src.configId)))
+            .where(
+              (src) =>
+                  src.kind.canServeLossless &&
+                  !_failed.contains((song.path, src.configId)),
+            )
             .toList();
 
         if (above.isNotEmpty) {
@@ -224,9 +230,11 @@ class SourceResolver {
 
     final active = await SourceRegistry.instance.activeSources();
     final pinned = active
-        .where((s) =>
-            s.configId == parsed.configId &&
-            !_failed.contains((song.path, s.configId)))
+        .where(
+          (s) =>
+              s.configId == parsed.configId &&
+              !_failed.contains((song.path, s.configId)),
+        )
         .firstOrNull;
 
     final target = MatchTarget.fromSong(song);
@@ -238,9 +246,11 @@ class SourceResolver {
       final pinnedIdx = active.indexOf(pinned);
       final above = active
           .sublist(0, pinnedIdx)
-          .where((s) =>
-              s.kind.canServeLossless &&
-              !_failed.contains((song.path, s.configId)))
+          .where(
+            (s) =>
+                s.kind.canServeLossless &&
+                !_failed.contains((song.path, s.configId)),
+          )
           .toList();
       for (final s in above) {
         final hit = await matchAndStream(s, target, req);
@@ -265,15 +275,20 @@ class SourceResolver {
           return _toPlayable(song, tagged);
         }
       } catch (e) {
-        LoggerHelper.write('${pinned.displayName}: stream failed for ${song.path}', e);
+        LoggerHelper.write(
+          '${pinned.displayName}: stream failed for ${song.path}',
+          e,
+        );
       }
     }
 
     // Step 5: Failover across remaining active sources (including YouTube).
     final others = active
-        .where((s) =>
-            s.configId != parsed.configId &&
-            !_failed.contains((song.path, s.configId)))
+        .where(
+          (s) =>
+              s.configId != parsed.configId &&
+              !_failed.contains((song.path, s.configId)),
+        )
         .toList();
     if (others.isNotEmpty) {
       final hit = await bestAcross(
@@ -285,7 +300,8 @@ class SourceResolver {
       );
       if (hit != null) {
         _choices[song.path] = _ChosenStream(hit, DateTime.now());
-        _activeConfigForSong[song.path] = hit.configId ?? SourceConfig.youtubeId;
+        _activeConfigForSong[song.path] =
+            hit.configId ?? SourceConfig.youtubeId;
         _maybeCache(song.path, req, hit);
         return _toPlayable(song, hit);
       }
@@ -312,7 +328,12 @@ class SourceResolver {
     for (final q in queries.take(3)) {
       List<Song> rows;
       try {
-        rows = await source.search(q, limit: 15, request: request, target: target);
+        rows = await source.search(
+          q,
+          limit: 15,
+          request: request,
+          target: target,
+        );
       } catch (e) {
         LoggerHelper.write('${source.displayName}: search failed', e);
         return null;
@@ -380,7 +401,8 @@ class SourceResolver {
       for (var i = 0; i < sources.length; i++) {
         final h = hits[i];
         if (h == null) continue;
-        if (best == null || StreamFormat.isBetter(h.stream.format, best.stream.format)) {
+        if (best == null ||
+            StreamFormat.isBetter(h.stream.format, best.stream.format)) {
           best = h;
         }
       }
@@ -401,7 +423,8 @@ class SourceResolver {
               label: src.displayName,
               stream: stream,
             );
-            if (request is LosslessRequest && stream.format.isLossless == true) {
+            if (request is LosslessRequest &&
+                stream.format.isLossless == true) {
               timer.cancel();
               finish();
               return;

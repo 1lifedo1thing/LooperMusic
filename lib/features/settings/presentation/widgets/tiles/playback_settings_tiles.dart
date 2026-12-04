@@ -7,7 +7,12 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart'
-    show SettingsStandaloneCard, kSettingsCard, settingsDesc;
+    show
+        SettingsSwitchTile,
+        SettingsStandaloneCard,
+        SettingsDropdown,
+        kSettingsSubCard,
+        settingsDesc;
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
@@ -20,9 +25,8 @@ class LanguageTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.languages),
       title: Text(l10n.language, style: _tileTitleStyle()),
-      trailing: DropdownButton<String>(
+      trailing: SettingsDropdown<String>(
         value: settings.language,
         dropdownColor: const Color(0xFF1A1A1A),
         underline: const SizedBox(),
@@ -150,7 +154,7 @@ class FluidPlayerTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.move),
       title: Text(l10n.fluidPlayer, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -183,7 +187,7 @@ class HapticFeedbackTile extends ConsumerWidget
     }
 
     return Material(
-      color: kSettingsCard,
+      color: kSettingsSubCard,
       borderRadius: BorderRadius.circular(15),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -200,12 +204,6 @@ class HapticFeedbackTile extends ConsumerWidget
                 padding: const EdgeInsets.fromLTRB(20, 20, 22, 18),
                 child: Row(
                   children: [
-                    Icon(
-                      on ? LucideIcons.vibrate : LucideIcons.vibrateOff,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         l10n.hapticFeedback,
@@ -392,7 +390,7 @@ class StopServiceTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.power),
       title: Text(l10n.stopServiceOnAppDismissal, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -414,7 +412,7 @@ class InternetModeTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.globe),
       title: Text(l10n.internetMode, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -436,7 +434,7 @@ class DownloadMissingArtworkTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.image),
       title: Text(l10n.downloadMissingArtwork, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -459,13 +457,22 @@ class EqualizerTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.sliders),
       title: Text(l10n.equalizer, style: _tileTitleStyle()),
-      subtitle: Text(
-        settings.equalizerEnabled ? l10n.equalizerEnabled18Band : l10n.disabled,
-        style: _tileSubtitleStyle(),
+      // Value on the right in grey, as the design's "Apple Music ▾".
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            settings.equalizerEnabled ? l10n.on : l10n.off,
+            style: AppFonts.settingsStyle(
+              color: const Color(0xFF808080),
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(LucideIcons.chevronRight, color: Colors.white, size: 20),
+        ],
       ),
-      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
       onTap: () {
         showModalBottomSheet(
           context: context,

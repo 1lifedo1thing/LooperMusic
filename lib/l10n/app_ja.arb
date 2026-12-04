@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "デザインされた操作アイコン",
   "m3StyledIconsDesc": "他のプレイヤースタイル用にデザインされた前へ・再生/一時停止・次へアイコンを使用します",
   "sortTrackNumber": "トラック番号",
-  "thanksForUsingLooper": "愛を込めて · Looperをご利用いただきありがとうございます"
+  "thanksForUsingLooper": "愛を込めて · Looperをご利用いただきありがとうございます",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,17 +153,8 @@ class ApkUpdateSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Top Drag Handle
-            const SizedBox(height: 12),
-            Center(
-              child: Container(
-                width: 65,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF323232),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
+            const SizedBox(height: 15),
+            const SheetDragHandle(),
             const SizedBox(height: 24),
 
             // Header Row (Logo, Title/Version, Info Button)
@@ -235,19 +228,16 @@ class ApkUpdateSheet extends ConsumerWidget {
                         );
                       },
                       borderRadius: BorderRadius.circular(16),
+                      // Figma Frame 68017's round "i" button.
                       child: Container(
-                        width: 31,
-                        height: 31,
+                        width: 37,
+                        height: 37,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white.withValues(alpha: 0.05),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
-                          LucideIcons.info,
-                          size: 14,
-                          color: Colors.white,
-                        ),
+                        child: infoGlyph(),
                       ),
                     ),
                   ),

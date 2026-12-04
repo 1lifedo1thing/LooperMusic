@@ -313,6 +313,18 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
 
     state = state.copyWith(loading: true, activeMood: mood);
     try {
+      final hasNet = await hasInternetConnection();
+      if (!hasNet) {
+        StreamResolver.instance.statusNotifier.value = OnlineStatus.offline;
+        if (state.shelves.isNotEmpty ||
+            state.forYou.isNotEmpty ||
+            state.moods.isNotEmpty) {
+          state = state.copyWith(loading: false, error: null);
+          return;
+        }
+      } else if (StreamResolver.instance.status == OnlineStatus.offline) {
+        StreamResolver.instance.statusNotifier.value = OnlineStatus.online;
+      }
       final isConnected = ref.read(isOnlineConnectedProvider);
       List<OnlineShelf> rawShelves;
       List<OnlineSong> forYouSongs = const [];

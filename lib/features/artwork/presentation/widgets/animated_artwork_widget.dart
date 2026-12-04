@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:io';
 
@@ -146,6 +147,11 @@ class VideoResyncGate {
   Duration _wait = _shortest;
   DateTime? _next;
 
+  void reset() {
+    _wait = _shortest;
+    _next = null;
+  }
+
   bool tryClaim(DateTime now) {
     if (_next != null && now.isBefore(_next!)) return false;
     _next = now.add(_wait);
@@ -193,6 +199,10 @@ class AnimatedArtworkWidget extends ConsumerStatefulWidget {
   final bool loop;
   final bool autoPlay;
 
+  /// Blurs the video (not [staticFallback], which arrives blurred) so a
+  /// background stays as soft as its baked still. 0 = sharp.
+  final double videoBlurSigma;
+
   const AnimatedArtworkWidget({
     super.key,
     required this.mediaSource,
@@ -202,6 +212,7 @@ class AnimatedArtworkWidget extends ConsumerStatefulWidget {
     this.muted = true,
     this.loop = true,
     this.autoPlay = true,
+    this.videoBlurSigma = 0,
   });
 
   @override
@@ -244,8 +255,10 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
     _syncShowing();
   }
 
-  bool get _shouldPlay =>
-      widget.autoPlay && ref.read(playbackProvider).isPlaying;
+  bool get _shouldPlay {
+    final p = ref.read(playbackProvider);
+    return widget.autoPlay && p.isPlaying && !p.isBuffering;
+  }
 
   void _syncShowing() {
     final source = _heldSource;
@@ -264,6 +277,8 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mediaSource != widget.mediaSource) {
       _initPlayer();
+    } else if (oldWidget.autoPlay != widget.autoPlay) {
+      _syncShowing();
     }
   }
 
@@ -375,7 +390,7 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         isLocal: isLocal,
         muted: widget.muted,
         loop: youtube != null ? !youtube.synced : widget.loop,
-        autoPlay: widget.autoPlay,
+        autoPlay: _tickersOn && _shouldPlay,
         alias: source,
       );
 
@@ -467,15 +482,16 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
   /// while it is still buffering.
   void _startSync() {
     _syncTimer?.cancel();
-    void check() {
+    void check({bool forceImmediate = false}) {
       final c = _controller;
       final source = _activeSource;
       if (c == null || source == null || !mounted) return;
-      if (!_tickersOn) return;
+      if (!_tickersOn || !_shouldPlay) return;
       if (!c.value.isInitialized || c.value.isBuffering) return;
       final song = ref.read(playbackProvider).position;
       final drift = (c.value.position - song).abs();
       final gate = MotionArtworkHost.resyncGate(source);
+      if (forceImmediate) gate?.reset();
       final now = DateTime.now();
       if (drift <= const Duration(milliseconds: 400)) {
         gate?.inStep(now);
@@ -485,7 +501,7 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
       }
     }
 
-    check();
+    check(forceImmediate: true);
     _syncTimer = Timer.periodic(const Duration(seconds: 1), (_) => check());
   }
 
@@ -536,16 +552,40 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
   @override
   Widget build(BuildContext context) {
     _built = true;
-    // Follow the music playback state (Doc 20 §5.3 Bug A15)
-    ref.listen(playbackProvider.select((s) => s.isPlaying), (prev, isPlaying) {
-      if (_controller == null || !_isInitialized) return;
-      if (isPlaying) {
-        if (widget.autoPlay && _tickersOn && !_controller!.value.isPlaying) {
+    // Follow the music playback & buffering state (Doc 20 §5.3 Bug A15)
+    ref.listen(
+      playbackProvider.select((s) => (s.isPlaying, s.isBuffering)),
+      (prev, next) {
+        if (_controller == null || !_isInitialized) return;
+        final (isPlaying, isBuffering) = next;
+        final wantPlay = widget.autoPlay && _tickersOn && isPlaying && !isBuffering;
+        if (_heldSource != null) {
+          MotionArtworkHost.updateShowing(_heldSource!, 0, shouldPlay: wantPlay);
+        } else if (wantPlay && !_controller!.value.isPlaying) {
           _controller?.play();
-        }
-      } else {
-        if (_controller!.value.isPlaying) {
+        } else if (!wantPlay && _controller!.value.isPlaying) {
           _controller?.pause();
+        }
+        if (wantPlay && _syncTimer != null) {
+          final source = _activeSource;
+          if (source != null) MotionArtworkHost.resyncGate(source)?.reset();
+        }
+      },
+    );
+
+    // Resync immediately when the user seeks the song.
+    ref.listen(playbackProvider.select((s) => s.position), (prev, pos) {
+      if (prev == null || _syncTimer == null || !_tickersOn) return;
+      if ((pos - prev).abs() > const Duration(seconds: 2)) {
+        final c = _controller;
+        final source = _activeSource;
+        if (c != null &&
+            source != null &&
+            c.value.isInitialized &&
+            !c.value.isBuffering &&
+            pos < c.value.duration) {
+          MotionArtworkHost.resyncGate(source)?.reset();
+          c.seekTo(pos + const Duration(milliseconds: 150));
         }
       }
     });
@@ -567,22 +607,35 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
                 final size = _controller!.value.size;
                 final w = size.width > 0 ? size.width : 100.0;
                 final h = size.height > 0 ? size.height : 100.0;
-                return ClipRect(
-                  child: Transform.scale(
-                    scale: _letterboxZoom(box, w / h),
-                    child: SizedBox.expand(
-                      child: FittedBox(
-                        fit: widget.fit,
-                        clipBehavior: Clip.hardEdge,
-                        child: SizedBox(
-                          width: w,
-                          height: h,
-                          child: VideoPlayer(_controller!),
-                        ),
+                Widget video = Transform.scale(
+                  scale: _letterboxZoom(box, w / h),
+                  child: SizedBox.expand(
+                    child: FittedBox(
+                      fit: widget.fit,
+                      clipBehavior: Clip.hardEdge,
+                      child: SizedBox(
+                        width: w,
+                        height: h,
+                        child: VideoPlayer(_controller!),
                       ),
                     ),
                   ),
                 );
+                final sigma = widget.videoBlurSigma;
+                if (sigma > 0) {
+                  // Clamped edges, as the baked still: no dark rim.
+                  video = RepaintBoundary(
+                    child: ImageFiltered(
+                      imageFilter: ui.ImageFilter.blur(
+                        sigmaX: sigma,
+                        sigmaY: sigma,
+                        tileMode: TileMode.clamp,
+                      ),
+                      child: video,
+                    ),
+                  );
+                }
+                return ClipRect(child: video);
               },
             ),
           ),

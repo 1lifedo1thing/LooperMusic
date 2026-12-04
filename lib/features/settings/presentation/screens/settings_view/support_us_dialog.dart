@@ -79,10 +79,13 @@ extension _SettingsSupportUsDialog on _SettingsViewState {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
-                              LucideIcons.coffee,
-                              size: 20,
-                              color: Colors.black,
+                            SvgPicture.asset(
+                              'assets/icons/app/coffee.svg',
+                              height: 20,
+                              colorFilter: const ColorFilter.mode(
+                                Colors.black,
+                                BlendMode.srcIn,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Text(

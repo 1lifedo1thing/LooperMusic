@@ -41,6 +41,20 @@ String _fmtDur(Duration d) {
 /// Optional style-specific background override for [LyricsScreenStyle].
 /// Returns null when the style should use the standard ambient/blurred/gradient
 /// background.
+/// Whether [buildLyricsStyledBackground] paints this style's own background
+/// (so the Lyrics > Background settings can't show). Keep the two in sync.
+bool lyricsStyleHasOwnBackground(LyricsScreenStyle style) => switch (style) {
+  LyricsScreenStyle.oled ||
+  LyricsScreenStyle.vinyl ||
+  LyricsScreenStyle.editorial ||
+  LyricsScreenStyle.karaoke ||
+  LyricsScreenStyle.m3 ||
+  LyricsScreenStyle.timeline ||
+  LyricsScreenStyle.zen ||
+  LyricsScreenStyle.bigtype => true,
+  _ => false,
+};
+
 Widget? buildLyricsStyledBackground(
   BuildContext context,
   LyricsScreenStyle style, {

@@ -26,6 +26,7 @@ import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 
 import '../../widgets/settings_widgets.dart';
 import '../../widgets/tiles/theme/theme_settings_tiles.dart';
+import 'package:looper_player/features/settings/domain/settings_visibility.dart';
 import '../../widgets/tiles/dashboard_settings_tiles.dart';
 import '../../widgets/tiles/playback_settings_tiles.dart';
 import '../../widgets/tiles/audio_playback_settings_tiles.dart';
@@ -304,7 +305,7 @@ class _SearchField extends StatelessWidget {
       height: 55,
       padding: const EdgeInsets.only(left: 21, right: 8),
       decoration: BoxDecoration(
-        color: kSettingsCard,
+        color: settingsCardColor(context),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(

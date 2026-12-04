@@ -51,6 +51,17 @@ enum LyricsScreenStyle {
   };
 }
 
+/// The Lyrics text panel's weight pick, or null for the style's own weight.
+/// Shared by the lyrics screen and the player's one-line lyric.
+FontWeight? lyricsWeightOverrideOf(AppSettings settings) =>
+    switch (settings.lyricsWeightOverride) {
+      300 => FontWeight.w300,
+      500 => FontWeight.w500,
+      700 => FontWeight.w700,
+      800 => FontWeight.w800,
+      _ => null,
+    };
+
 /// Per-style typography defaults (used whenever a setting is on Auto).
 class LyricsTextSpec {
   final String family;
@@ -173,13 +184,7 @@ class ResolvedLyricsTextConfig {
     final family = (settings.customFontFamilyLyrics?.isNotEmpty ?? false)
         ? settings.customFontFamilyLyrics!
         : spec.family;
-    final weight = switch (settings.lyricsWeightOverride) {
-      300 => FontWeight.w300,
-      500 => FontWeight.w500,
-      700 => FontWeight.w700,
-      800 => FontWeight.w800,
-      _ => spec.weight,
-    };
+    final weight = lyricsWeightOverrideOf(settings) ?? spec.weight;
     final fontStyle = settings.lyricsItalic
         ? FontStyle.italic
         : FontStyle.normal;

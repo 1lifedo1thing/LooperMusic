@@ -1,3 +1,5 @@
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -257,6 +259,21 @@ class NowPlayingSongSheet extends StatelessWidget {
     child: Icon(icon, size: 20, color: Colors.white70),
   );
 
+  /// [_iconTile] with an assets/icons/app SVG.
+  Widget _svgTile(String name) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Center(
+      child: SvgPicture.asset(
+        'assets/icons/app/$name.svg',
+        height: 17,
+        colorFilter: const ColorFilter.mode(Colors.white70, BlendMode.srcIn),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -273,21 +290,12 @@ class NowPlayingSongSheet extends StatelessWidget {
           child: SafeArea(
             top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(23, 14, 23, 20),
+              padding: const EdgeInsets.fromLTRB(23, 15, 23, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
+                  const SheetDragHandle(),
                   const SizedBox(height: 18),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -343,12 +351,12 @@ class NowPlayingSongSheet extends StatelessWidget {
                       onTap: onViewAlbum!,
                     ),
                   _row(
-                    leading: _iconTile(LucideIcons.info),
+                    leading: _svgTile('info'),
                     label: l10n.aboutSong,
                     onTap: onAbout,
                   ),
                   _row(
-                    leading: _iconTile(LucideIcons.audioLines),
+                    leading: _svgTile('stream'),
                     label: l10n.streamInfo,
                     onTap: onStreamInfo,
                   ),

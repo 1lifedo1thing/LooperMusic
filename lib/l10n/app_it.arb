@@ -2140,5 +2140,9 @@
   "m3StyledIcons": "Icone di controllo stilizzate",
   "m3StyledIconsDesc": "Usa le icone personalizzate precedente, riproduci/pausa e successivo degli altri stili del lettore",
   "sortTrackNumber": "Numero traccia",
-  "thanksForUsingLooper": "Fatto con amore · Grazie per aver usato Looper"
+  "thanksForUsingLooper": "Fatto con amore · Grazie per aver usato Looper",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color"
 }

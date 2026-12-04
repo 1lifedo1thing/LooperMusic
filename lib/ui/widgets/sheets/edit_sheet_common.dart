@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'dart:io';
 import 'dart:ui';
 
@@ -54,18 +55,13 @@ class EditSheetScaffold extends ConsumerWidget {
           children: [
             // Header bar
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: SheetDragHandle(),
                   ),
                 ],
               ),

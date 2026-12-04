@@ -1,3 +1,4 @@
+import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/welcome/setup_exit_transition.dart';
@@ -48,6 +49,9 @@ import 'package:looper_player/features/analyze/presentation/screens/looper_analy
 import 'package:looper_player/ui/widgets/player/player_gradient/animated_player_gradient.dart';
 
 import 'blurred_background_art.dart';
+import 'package:looper_player/features/settings/domain/settings_visibility.dart';
+import 'package:looper_player/ui/android/player/expanded/styled_player_layout.dart'
+    show ArtBlurBackground, ArtBlurStyle;
 
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/support_prompt.dart';
@@ -670,11 +674,27 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                             song?.artPath != null &&
                                 settings.enableDynamicTheming
                             ? SizedBox.expand(
-                                key: ValueKey(('art', song!.artPath)),
+                                key: ValueKey((
+                                  'art',
+                                  song!.artPath,
+                                  settings.appBlurStyle,
+                                )),
                                 child: Stack(
                                   fit: StackFit.expand,
                                   children: [
-                                    BlurredBackgroundArt(song: song),
+                                    // Fixed: Player blur is a Now Playing
+                                    // setting and must not change Home.
+                                    if (settings.appBlurStyle ==
+                                        ArtBlurStyle.classic)
+                                      BlurredBackgroundArt(
+                                        song: song,
+                                        sigma: AppDefaults.playerBlurIntensity,
+                                      )
+                                    else
+                                      ArtBlurBackground(
+                                        song: song,
+                                        style: settings.appBlurStyle,
+                                      ),
                                     // Dark overlay
                                     ColoredBox(
                                       color: Colors.black.withValues(
