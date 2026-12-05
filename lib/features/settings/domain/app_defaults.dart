@@ -168,7 +168,7 @@ abstract final class AppDefaults {
   static const bool segmentedUtilityButtons = false;
   static const bool playerLyricLine = true;
   static const String playerLyricLineTransition = 'cube';
-  static const String playerStyle = 'arc';
+  static const String playerStyle = 'immersive';
   static const bool playerStyleAccent = false;
   static const bool m3StyledIcons = false;
   static const bool cardBlackBackground = false;
