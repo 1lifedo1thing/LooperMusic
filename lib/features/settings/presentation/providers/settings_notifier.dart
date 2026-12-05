@@ -471,6 +471,7 @@ class Settings extends _$Settings {
       ..appBlurStylePref = s.appBlurStylePref
       ..playerBlurStylePref = s.playerBlurStylePref
       ..statusBarBlur = s.statusBarBlur
+      ..pageHeaderBlurPref = s.pageHeaderBlurPref
       ..playerDynamicBackground = s.playerDynamicBackground
       ..enableInternet = s.enableInternet
       ..downloadArtwork = s.downloadArtwork
@@ -968,6 +969,9 @@ class Settings extends _$Settings {
 
   Future<void> updateStatusBarBlur(bool value) =>
       _update((s) => s..statusBarBlur = value);
+
+  Future<void> updatePageHeaderBlur(bool value) =>
+      _update((s) => s..pageHeaderBlurPref = value);
 
   Future<void> updatePlayerDynamicBackground(bool value) =>
       _update((s) => s..playerDynamicBackground = value);

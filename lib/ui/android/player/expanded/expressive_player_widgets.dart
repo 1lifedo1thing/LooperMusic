@@ -10,6 +10,8 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Overridden by the style picker's preview cards so [PlayerControlIcon]
 /// reflects the previewed style rather than only the saved `playerStyle`.
 final previewPlayerStyleProvider = Provider<String?>((_) => null);
@@ -96,24 +98,24 @@ class M3StylePalette {
   factory M3StylePalette.fromAccent(Color accent, {required bool useAccent}) {
     if (!useAccent) {
       return const M3StylePalette(
-        glow: Color(0x0FFFFFFF),
+        glow: AppColors.white6,
         surface: Color(0xF20A0A0C),
-        container: Color(0x1FFFFFFF),
+        container: AppColors.white12,
         on: Colors.white,
         primary: Colors.white,
-        onPrimary: Color(0xFF0A0A0A),
+        onPrimary: AppColors.grey0A,
       );
     }
     final primary = Color.lerp(accent, Colors.white, 0.45)!;
     final onPrimary =
         ThemeData.estimateBrightnessForColor(primary) == Brightness.dark
         ? Colors.white
-        : const Color(0xFF111111);
+        : AppColors.grey11;
     return M3StylePalette(
       glow: accent.withValues(alpha: 0.28),
       surface: Color.lerp(
         accent,
-        const Color(0xFF08080A),
+        AppColors.grey08,
         0.92,
       )!.withValues(alpha: 0.95),
       container: accent.withValues(alpha: 0.20),
@@ -367,9 +369,9 @@ class _SpinningBurstPlayButtonState extends State<SpinningBurstPlayButton>
             alignment: Alignment.center,
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                duration: AppDurations.medium1,
+                switchInCurve: AppCurves.standard,
+                switchOutCurve: AppCurves.exit,
                 transitionBuilder: (child, a) => FadeTransition(
                   opacity: a,
                   child: ScaleTransition(
@@ -410,7 +412,7 @@ class _SpinningBurstPlayButtonState extends State<SpinningBurstPlayButton>
                       ),
               ),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: AppDurations.short4,
                 child: PlayerControlIcon(
                   widget.playing
                       ? Icons.pause_rounded
@@ -594,8 +596,8 @@ class _M3WavySeekRowState extends ConsumerState<M3WavySeekRow>
                     tween: Tween<double>(
                       end: (isPlaying && !reduced) ? 4.0 * s : 0.6 * s,
                     ),
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
+                    duration: AppDurations.medium1,
+                    curve: AppCurves.standard,
                     builder: (_, amp, _) => AnimatedBuilder(
                       animation: _wave,
                       builder: (_, _) => CustomPaint(
@@ -837,7 +839,9 @@ class _M3GappedSeekRowState extends ConsumerState<M3GappedSeekRow>
                           ? Align(
                               alignment: Alignment.centerRight,
                               child: Padding(
-                                padding: EdgeInsets.only(right: 6 * s),
+                                padding: EdgeInsets.only(
+                                  right: AppSpacing.s6 * s,
+                                ),
                                 child: Container(
                                   width: 6 * s,
                                   height: 6 * s,

@@ -572,6 +572,7 @@
   "supportSheetTitle": "Support Looper's development!",
   "supportSheetStarGithub": "Star on GitHub",
   "supportSheetNoThanks": "No, thanks",
+  "supportSheetDontShowAgain": "Don't show again",
   "useCustomFont": "Use Custom Font",
   "useCustomFontDesc": "Use Jost or other custom fonts. Otherwise, DM Sans is used.",
   "selectFontFamily": "Select Font Family",

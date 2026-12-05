@@ -19,6 +19,8 @@ import 'package:looper_player/features/playback/presentation/widgets/lyrics/adva
 import 'package:looper_player/features/playback/presentation/widgets/lyrics/lyrics_scale.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shared by the line under the cover and its landing spot on the lyrics
 /// screen.
 const String playerLyricLineHeroTag = 'player_lyric_line';
@@ -166,8 +168,8 @@ class _PlayerLyricLineState extends ConsumerState<PlayerLyricLine> {
     }
     content = AnimatedSwitcher(
       duration: Duration(milliseconds: reduced ? 0 : 460),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: AppCurves.standard,
+      switchOutCurve: AppCurves.exit,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
@@ -411,8 +413,8 @@ class _ActiveLyricLine extends ConsumerWidget {
             maxWidth: fullWidth + endPad + (style.fontSize ?? 17),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: -shift),
-              duration: const Duration(milliseconds: 450),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.long1,
+              curve: AppCurves.standard,
               builder: (context, dx, child) =>
                   Transform.translate(offset: Offset(dx, 0), child: child),
               child: text,

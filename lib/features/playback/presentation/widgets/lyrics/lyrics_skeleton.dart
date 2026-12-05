@@ -7,6 +7,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/widgets/common/app_skeleton.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shimmering stand-in for [AdvancedLyricRenderer] while lyrics load.
 ///
 /// It lays out real [Text] lines in the user's lyrics font, size and
@@ -67,7 +69,7 @@ class LyricsSkeleton extends ConsumerWidget {
           for (final line in _lines)
             Padding(
               // The renderer's 8 around each line plus the 8 inside it.
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
               child: Text(line, style: style, textAlign: textAlign),
             ),
         ],

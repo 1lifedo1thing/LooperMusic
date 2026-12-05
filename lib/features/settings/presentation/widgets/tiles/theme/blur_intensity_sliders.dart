@@ -85,7 +85,8 @@ class HeaderBlurIntensitySlider extends ConsumerWidget
     final l10n = AppLocalizations.of(context)!;
     return _BlurIntensitySlider(
       icon: LucideIcons.layoutTemplate,
-      title: l10n.blurIntensityHeaders,
+      // Sits under the Page Header Blur toggle, which carries the name.
+      title: l10n.playerBlurIntensityShort,
       subtitle: l10n.blurIntensityHeadersDesc,
       valueOf: (s) => s.headerBlurSigma,
       defaultValue: AppDefaults.headerBlurIntensity,

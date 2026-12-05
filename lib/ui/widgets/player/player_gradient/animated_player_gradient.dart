@@ -13,6 +13,7 @@ import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/ui/widgets/player/player_gradient/gradient_audio_energy.dart';
 import 'package:looper_player/ui/widgets/player/player_spectrum.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'blob_painter.dart';
 
 /// The "Animated Gradient" background: large, soft primary and tertiary
@@ -138,7 +139,7 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
       _motion.palette = _BlobPalette.lerp(
         _fromPalette!,
         _toPalette!,
-        Curves.easeInOut.transform(_colorAnim.value),
+        AppCurves.inOut.transform(_colorAnim.value),
       );
     });
   }

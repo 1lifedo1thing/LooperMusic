@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
@@ -11,7 +12,6 @@ import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:looper_player/core/utils/song_metadata.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +44,8 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 void showSongOptionsBottomSheet({
   required BuildContext context,
@@ -128,9 +130,9 @@ class _SongOptionsSheetContent extends ConsumerWidget {
         bool isDeleting = false;
         return StatefulBuilder(
           builder: (ctx, setDialogState) => AlertDialog(
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: AppColors.grey1E,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.xxxl),
             ),
             title: Row(
               children: [
@@ -139,7 +141,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                   color: Colors.redAccent,
                   size: 22,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Text(
                   l10n.deleteSong,
                   style: AppFonts.jostStyle(color: Colors.white),
@@ -195,7 +197,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                   backgroundColor: Colors.redAccent,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
                 child: isDeleting
@@ -249,36 +251,41 @@ class _SongOptionsSheetContent extends ConsumerWidget {
     // Blur wins over Pure Black, as in AppBottomSheetContainer.
     final sheetBg = useBlur
         ? Colors.black.withValues(alpha: 0.6)
-        : (isPureBlack ? Colors.black : const Color(0xFF1E1E1E));
+        : (isPureBlack ? Colors.black : AppColors.grey1E);
 
     Widget sheetContent = Container(
       decoration: BoxDecoration(
         color: sheetBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: AppRadius.sheetTop,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 15),
+          const SizedBox(height: AppSpacing.s15),
           const SheetDragHandle(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s24,
+              AppSpacing.s16,
+              AppSpacing.s16,
+              AppSpacing.s16,
+            ),
             child: Row(
               children: [
                 SongArtwork(
                   song: song,
                   showIndicator: false,
                   size: 52,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   placeholder: Container(
                     decoration: BoxDecoration(
                       color: Colors.white10,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: const Icon(LucideIcons.music, color: Colors.white54),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,7 +300,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.s4),
                       Text(
                         artistAlbumLabel(song, l10n, showAlbum: showAlbum),
                         style: AppFonts.jostStyle(
@@ -315,8 +322,8 @@ class _SongOptionsSheetContent extends ConsumerWidget {
               physics: const LooperScrollPhysics(),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8.0,
-                  vertical: 8.0,
+                  horizontal: AppSpacing.s8,
+                  vertical: AppSpacing.s8,
                 ),
                 child: Builder(
                   builder: (context) {
@@ -602,7 +609,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                     ];
 
                     return PremiumSection(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
                       padding: EdgeInsets.zero,
                       useExpanded: false,
                       backgroundColor: sheetBg,
@@ -629,7 +636,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
         ],
       ),
     );
@@ -638,11 +645,8 @@ class _SongOptionsSheetContent extends ConsumerWidget {
       final blurSigma = settings.sheetBlurSigma;
       return RepaintBoundary(
         child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            child: sheetContent,
-          ),
+          borderRadius: AppRadius.sheetTop,
+          child: SheetBackdropBlur(sigma: blurSigma, child: sheetContent),
         ),
       );
     }
@@ -693,7 +697,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
   }) => Material(
     color: Colors.white.withValues(alpha: 0.05),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       side: border is Border ? border.top : BorderSide.none,
     ),
     clipBehavior: Clip.antiAlias,
@@ -709,12 +713,17 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         height: 69,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(13, 15, 8, 14),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s13,
+            AppSpacing.s15,
+            AppSpacing.s8,
+            AppSpacing.s14,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SizedBox(height: 12, child: icon),
+              SizedBox(height: AppSpacing.s12, child: icon),
               Text(
                 label,
                 maxLines: 1,
@@ -738,9 +747,9 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     border: border,
     child: Row(
       children: [
-        const SizedBox(width: 20),
+        const SizedBox(width: AppSpacing.s20),
         SizedBox.square(dimension: 18, child: Center(child: icon)),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.s12),
         Expanded(
           child: Text(
             label,
@@ -960,7 +969,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     );
     final Color sheetColor = useBlur
         ? Colors.black.withValues(alpha: 0.6)
-        : const Color(0xFF080808);
+        : AppColors.grey08;
     final double blurSigma = useBlur
         ? ref.watch(settingsProvider.select((s) => s.sheetBlurSigma))
         : 0;
@@ -971,7 +980,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: sheetColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: AppRadius.sheetTop,
           ),
           child: SafeArea(
             top: false,
@@ -992,18 +1001,27 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                       key: contentKey,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const SizedBox(height: 22), // handle: 15 + 7
+                        const SizedBox(
+                          height: AppSpacing.s22,
+                        ), // handle: 15 + 7
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s22,
+                            AppSpacing.s21,
+                            AppSpacing.s36,
+                            AppSpacing.s20,
+                          ),
                           child: Row(
                             children: [
                               SongArtwork(
                                 song: song,
                                 showIndicator: false,
                                 size: 52,
-                                borderRadius: BorderRadius.circular(5),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.xs,
+                                ),
                               ),
-                              const SizedBox(width: 20),
+                              const SizedBox(width: AppSpacing.s20),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1057,11 +1075,18 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                         ),
                         Container(
                           height: 1,
-                          margin: const EdgeInsets.symmetric(horizontal: 30),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s30,
+                          ),
                           color: Colors.white.withValues(alpha: 0.02),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 37),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s22,
+                            AppSpacing.s16,
+                            AppSpacing.s22,
+                            37,
+                          ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1081,10 +1106,10 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                       },
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: AppSpacing.s10),
                                   Expanded(child: download),
                                   if (showEqualizerAndTechnicalInfoOptions) ...[
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: AppSpacing.s10),
                                     Expanded(
                                       child: _gridTile(
                                         _svg('menu_eq'),
@@ -1104,14 +1129,14 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 13),
+                              const SizedBox(height: AppSpacing.s13),
                               _ArtworkCard(song: song, label: _label),
                               for (final row in rows) ...[
-                                const SizedBox(height: 13),
+                                const SizedBox(height: AppSpacing.s13),
                                 row,
                               ],
                               if (canEdit || canDelete) ...[
-                                const SizedBox(height: 16),
+                                const SizedBox(height: AppSpacing.s16),
                                 Row(
                                   children: [
                                     if (canEdit)
@@ -1131,7 +1156,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                         ),
                                       ),
                                     if (canEdit && canDelete)
-                                      const SizedBox(width: 9),
+                                      const SizedBox(width: AppSpacing.s9),
                                     if (canDelete)
                                       Expanded(
                                         flex: 115,
@@ -1147,7 +1172,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                             );
                                           },
                                           border: Border.all(
-                                            color: const Color(0x05FFAAAA),
+                                            color: AppColors.pinkGlow,
                                           ),
                                         ),
                                       ),
@@ -1175,13 +1200,8 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         if (useBlur) {
           body = RepaintBoundary(
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-                child: body,
-              ),
+              borderRadius: AppRadius.sheetTop,
+              child: SheetBackdropBlur(sigma: blurSigma, child: body),
             ),
           );
         }
@@ -1248,7 +1268,7 @@ class _ArtworkCard extends ConsumerWidget {
     }
     final dim = label(12).copyWith(color: Colors.white.withValues(alpha: 0.4));
     Widget row(String name, String value) => Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: Row(
         children: [
           SizedBox(width: 64, child: Text(name, style: dim)),
@@ -1265,10 +1285,15 @@ class _ArtworkCard extends ConsumerWidget {
       ),
     );
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s14,
+        AppSpacing.s20,
+        AppSpacing.s14,
+      ),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.ml),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1276,7 +1301,7 @@ class _ArtworkCard extends ConsumerWidget {
           Row(
             children: [
               const Icon(LucideIcons.image, size: 16, color: Colors.white),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Text(l10n.artworkDetails, style: label(14)),
             ],
           ),
@@ -1303,8 +1328,7 @@ class _TwoStopSheet extends StatefulWidget {
 
 class _TwoStopSheetState extends State<_TwoStopSheet>
     with SingleTickerProviderStateMixin {
-  static const _restSize = 0.6;
-  static const _maxSize = 0.95;
+  static const _maxSize = 0.6;
 
   final _contentKey = GlobalKey();
   // The sheet's own drag, as 0..1 of the resting stop: with the route's
@@ -1313,7 +1337,7 @@ class _TwoStopSheetState extends State<_TwoStopSheet>
   Animation<double>? _progress;
   double _fit = _maxSize;
 
-  double get _rest => math.min(_restSize, _fit);
+  double get _rest => math.min(_maxSize, _fit);
 
   @override
   void didChangeDependencies() {
@@ -1359,9 +1383,8 @@ class _TwoStopSheetState extends State<_TwoStopSheet>
           expand: false,
           initialChildSize: _rest,
           minChildSize: 0,
-          maxChildSize: _fit,
+          maxChildSize: _rest,
           snap: true,
-          snapSizes: _rest < _fit ? [_rest] : null,
           builder: (context, controller) => SheetProgress(
             progress: _progress,
             child: widget.builder(controller, _contentKey),
@@ -1373,7 +1396,7 @@ class _TwoStopSheetState extends State<_TwoStopSheet>
 /// Once the content scrolls, it fades out under the pinned handle: a 61 dp
 /// band from the sheet colour to clear (Figma Frame 68016). Nothing at the
 /// top, so the resting sheet looks as before.
-class _ScrollFade extends StatelessWidget {
+class _ScrollFade extends StatefulWidget {
   const _ScrollFade({
     required this.controller,
     required this.color,
@@ -1389,37 +1412,82 @@ class _ScrollFade extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: controller,
-    child: child,
-    builder: (context, child) {
-      final t = controller.hasClients
-          ? (controller.offset / 20).clamp(0.0, 1.0)
-          : 0.0;
-      if (mask) {
-        return ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) => LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: 1 - t),
-              Colors.white,
-            ],
-            stops: [0, math.min(1, _height / rect.height)],
-          ).createShader(rect),
-          child: child,
-        );
-      }
-      return Stack(
-        children: [
-          child!,
-          if (t > 0)
-            Positioned(
+  State<_ScrollFade> createState() => _ScrollFadeState();
+}
+
+class _ScrollFadeState extends State<_ScrollFade> {
+  final ValueNotifier<double> _fade = ValueNotifier<double>(0.0);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onScroll);
+    _onScroll();
+  }
+
+  @override
+  void didUpdateWidget(_ScrollFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onScroll);
+      widget.controller.addListener(_onScroll);
+      _onScroll();
+    }
+  }
+
+  void _onScroll() {
+    final t = widget.controller.hasClients
+        ? (widget.controller.offset / 20).clamp(0.0, 1.0)
+        : 0.0;
+    if (_fade.value != t) {
+      _fade.value = t;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onScroll);
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final content = RepaintBoundary(child: widget.child);
+    if (widget.mask) {
+      return ValueListenableBuilder<double>(
+        valueListenable: _fade,
+        child: content,
+        builder: (context, t, child) {
+          if (t == 0) return child!;
+          return ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 1 - t),
+                Colors.white,
+              ],
+              stops: [0, math.min(1, _ScrollFade._height / rect.height)],
+            ).createShader(rect),
+            child: child,
+          );
+        },
+      );
+    }
+    return Stack(
+      children: [
+        content,
+        ValueListenableBuilder<double>(
+          valueListenable: _fade,
+          builder: (context, t, _) {
+            if (t == 0) return const SizedBox.shrink();
+            return Positioned(
               top: 0,
               left: 0,
               right: 0,
-              height: _height,
+              height: _ScrollFade._height,
               child: IgnorePointer(
                 child: Opacity(
                   opacity: t,
@@ -1428,15 +1496,16 @@ class _ScrollFade extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [color, color.withValues(alpha: 0)],
+                        colors: [widget.color, widget.color.withValues(alpha: 0)],
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      );
-    },
-  );
+            );
+          },
+        ),
+      ],
+    );
+  }
 }

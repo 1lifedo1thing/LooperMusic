@@ -7,12 +7,14 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 import 'package:looper_player/ui/android/shell/bar_styles.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Skeleton previews and looping demos for settings rows. Everything is
 /// drawn in code with grey blocks and the accent, so it costs no assets
 /// and follows the theme.
 
 const _skeleton = Color(0x24FFFFFF);
-const _skeletonDim = Color(0x14FFFFFF);
+const _skeletonDim = AppColors.white8;
 
 /// Repeating 0..1 clock for a preview; frozen half way with reduced motion.
 class _Loop extends StatefulWidget {
@@ -70,7 +72,7 @@ class _PreviewFrame extends StatelessWidget {
     width: double.infinity,
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: Colors.white10, width: 0.5),
     ),
     clipBehavior: Clip.antiAlias,
@@ -136,7 +138,7 @@ class _PlayerStylePainter extends CustomPainter {
           height: 76,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(art, const Radius.circular(10)),
+          RRect.fromRectAndRadius(art, const Radius.circular(AppRadius.ml)),
           fill,
         );
         final arc = Rect.fromCenter(
@@ -193,7 +195,7 @@ class _PlayerStylePainter extends CustomPainter {
           height: 58,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(art, const Radius.circular(5)),
+          RRect.fromRectAndRadius(art, const Radius.circular(AppRadius.xs)),
           fill,
         );
         const barY = 74.0;
@@ -249,7 +251,7 @@ class _PlayerStylePainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             Rect.fromLTWH(0, 0, w * 0.72, 68),
-            bottomRight: const Radius.circular(14),
+            bottomRight: const Radius.circular(AppRadius.xl),
           ),
           fill,
         );
@@ -271,7 +273,7 @@ class _PlayerStylePainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(cx, 38), width: 64, height: 64),
-            const Radius.circular(22),
+            const Radius.circular(AppRadius.xxl),
           ),
           fill,
         );
@@ -295,7 +297,7 @@ class _PlayerStylePainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(cx, 134), width: 24, height: 18),
-            const Radius.circular(7),
+            const Radius.circular(AppRadius.sm),
           ),
           acc,
         );
@@ -374,7 +376,7 @@ class _LyricsAlignPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(x, 14 + i * 18.0, lw, i == active ? 9 : 7),
-          const Radius.circular(4),
+          const Radius.circular(AppRadius.xs),
         ),
         paint,
       );
@@ -428,12 +430,17 @@ class _SettingsDemoState extends State<SettingsDemo> {
         ),
         AnimatedSize(
           duration: Duration(milliseconds: Motion.reducedOf(context) ? 0 : 240),
-          curve: Curves.easeOutCubic,
+          curve: AppCurves.standard,
           alignment: Alignment.topCenter,
           child: !_open
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s20,
+                    0,
+                    AppSpacing.s20,
+                    AppSpacing.s12,
+                  ),
                   child: _PreviewFrame(
                     height: 64,
                     child: _Loop(
@@ -559,14 +566,14 @@ class _DemoPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(w * 0.2, y - 5, w * 0.6, 10),
-            const Radius.circular(5),
+            const Radius.circular(AppRadius.xs),
           ),
           Paint()..color = accent.withValues(alpha: 1 - roll),
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(w * 0.28, y + 17, w * 0.44, 10),
-            const Radius.circular(5),
+            const Radius.circular(AppRadius.xs),
           ),
           Paint()..color = Color.lerp(_skeleton, accent, roll)!,
         );
@@ -605,9 +612,9 @@ class _MusicBarSkeletonPainter extends CustomPainter {
   final bool selected;
   const _MusicBarSkeletonPainter(this.style, this.selected);
 
-  static const _chip = Color(0xFF262626);
-  static const _hi = Color(0xFF808080);
-  static const _dim = Color(0xFF434343);
+  static const _chip = AppColors.grey26;
+  static const _hi = AppColors.grey80;
+  static const _dim = AppColors.grey43;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -634,7 +641,10 @@ class _MusicBarSkeletonPainter extends CustomPainter {
         );
       case MusicBarStyle.bare:
         outline.add(
-          RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)),
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            const Radius.circular(AppRadius.md),
+          ),
         );
       case MusicBarStyle.artglow:
         outline.add(
@@ -649,21 +659,21 @@ class _MusicBarSkeletonPainter extends CustomPainter {
               Rect.fromLTWH(0, 0, w1, h),
               topLeft: Radius.circular(h / 2),
               bottomLeft: Radius.circular(h / 2),
-              topRight: const Radius.circular(8),
-              bottomRight: const Radius.circular(8),
+              topRight: const Radius.circular(AppRadius.md),
+              bottomRight: const Radius.circular(AppRadius.md),
             ),
           )
           ..add(
             RRect.fromRectAndRadius(
               Rect.fromLTWH(w1 + gap, 0, h, h),
-              const Radius.circular(8),
+              const Radius.circular(AppRadius.md),
             ),
           )
           ..add(
             RRect.fromRectAndCorners(
               Rect.fromLTWH(w1 + h + gap * 2, 0, h, h),
-              topLeft: const Radius.circular(8),
-              bottomLeft: const Radius.circular(8),
+              topLeft: const Radius.circular(AppRadius.md),
+              bottomLeft: const Radius.circular(AppRadius.md),
               topRight: Radius.circular(h / 2),
               bottomRight: Radius.circular(h / 2),
             ),
@@ -680,7 +690,7 @@ class _MusicBarSkeletonPainter extends CustomPainter {
         Offset.zero & size,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0x4D973BB3), Color(0x00973BB3)],
+            colors: [AppColors.purple30, Color(0x00973BB3)],
             stops: [0, 0.6],
           ).createShader(Offset.zero & size),
       );
@@ -737,8 +747,8 @@ class NavbarStyleSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => RepaintBoundary(
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF262626),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.grey26,
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: selected
               ? Colors.white.withValues(alpha: 0.2)
@@ -762,8 +772,8 @@ class _NavbarSkeletonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final hi = Paint()..color = const Color(0xFF808080);
-    final dim = Paint()..color = const Color(0xFF434343);
+    final hi = Paint()..color = AppColors.grey80;
+    final dim = Paint()..color = AppColors.grey43;
     final padX = w * 0.08;
     final innerW = w - padX * 2;
 
@@ -795,7 +805,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
             Rect.fromLTWH(padX, pillY, pillW, pillH),
             Radius.circular(pillH / 2),
           ),
-          Paint()..color = const Color(0xFF1E1E1E),
+          Paint()..color = AppColors.grey1E,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -811,7 +821,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(padX + innerW - pillH / 2, h / 2),
           pillH * 0.44,
-          Paint()..color = const Color(0xFF1E1E1E),
+          Paint()..color = AppColors.grey1E,
         );
         canvas.drawCircle(Offset(padX + innerW - pillH / 2, h / 2), 4.5, hi);
 
@@ -823,7 +833,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
             Rect.fromLTWH(padX, capY, innerW, capH),
             Radius.circular(capH / 2),
           ),
-          Paint()..color = const Color(0xFF0A0A0A),
+          Paint()..color = AppColors.grey0A,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -841,13 +851,13 @@ class _NavbarSkeletonPainter extends CustomPainter {
             Rect.fromLTWH(padX + 4, capY + 4, actW, capH - 8),
             Radius.circular((capH - 8) / 2),
           ),
-          Paint()..color = const Color(0xFF1F1F1F),
+          Paint()..color = AppColors.grey1F,
         );
         canvas.drawCircle(Offset(padX + 16, h / 2), 4.5, hi);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(padX + 24, h / 2 - 2, actW - 34, 4),
-            const Radius.circular(2),
+            const Radius.circular(AppRadius.xxs),
           ),
           hi,
         );
@@ -891,7 +901,7 @@ class _NavbarSkeletonPainter extends CustomPainter {
             Rect.fromLTWH(padX, pillY, innerW, pillH),
             Radius.circular(pillH / 2),
           ),
-          Paint()..color = const Color(0xFF181819),
+          Paint()..color = AppColors.grey18,
         );
         final slotW = (innerW - 8) / 4;
         canvas.drawRRect(
@@ -979,7 +989,7 @@ class _LyricsSkeletonPainter extends CustomPainter {
     } else if (style == LyricsScreenStyle.bigtype) {
       canvas.drawRect(
         Offset.zero & size,
-        Paint()..color = Color.lerp(const Color(0xFF080808), accent, 0.12)!,
+        Paint()..color = Color.lerp(AppColors.grey08, accent, 0.12)!,
       );
     } else if (style == LyricsScreenStyle.karaoke) {
       canvas.drawRect(
@@ -1056,29 +1066,23 @@ class _LyricsSkeletonPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(pad + 6, 14),
           2.5,
-          Paint()..color = const Color(0xFFD9B97F),
+          Paint()..color = AppColors.goldMuted,
         );
-        bar(
-          pad + 16,
-          11,
-          w * 0.52,
-          4,
-          Paint()..color = const Color(0xFFF1D9AE),
-        );
+        bar(pad + 16, 11, w * 0.52, 4, Paint()..color = AppColors.sand);
         bar(pad, 28, w * 0.6, 5, dim);
-        bar(pad, 38, w * 0.7, 6, Paint()..color = const Color(0xFFF1D9AE));
+        bar(pad, 38, w * 0.7, 6, Paint()..color = AppColors.sand);
         bar(pad, 48, w * 0.5, 5, dim);
         bar(
           pad,
           h - 14,
           w - pad * 2,
           1.5,
-          Paint()..color = const Color(0xFFD9B97F),
+          Paint()..color = AppColors.goldMuted,
         );
         canvas.drawCircle(
           Offset(w / 2, h - 7),
           3,
-          Paint()..color = const Color(0xFFF1D9AE),
+          Paint()..color = AppColors.sand,
         );
 
       case LyricsScreenStyle.editorial:
@@ -1185,8 +1189,8 @@ class LyricLineTransitionSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => RepaintBoundary(
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF262626),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.grey26,
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: selected
               ? Colors.white.withValues(alpha: 0.2)
@@ -1210,8 +1214,8 @@ class _LyricLineTransitionPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final hi = Paint()..color = const Color(0xFF808080);
-    final dim = Paint()..color = const Color(0xFF434343);
+    final hi = Paint()..color = AppColors.grey80;
+    final dim = Paint()..color = AppColors.grey43;
     final lineW = w * 0.62;
     final x = (w - lineW) / 2;
     void bar(double y, double bw, double bh, Paint p, [double dx = 0]) =>
@@ -1235,7 +1239,7 @@ class _LyricLineTransitionPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x, h * 0.44, lineW, h * 0.30),
-            const Radius.circular(3),
+            const Radius.circular(AppRadius.xxs),
           ),
           hi,
         );
@@ -1252,10 +1256,10 @@ class _LyricLineTransitionPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(x, h / 2 - 6, lineW, 12),
-            const Radius.circular(6),
+            const Radius.circular(AppRadius.sm),
           ),
           Paint()
-            ..color = const Color(0xFF808080)
+            ..color = AppColors.grey80
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
         );
         bar(h / 2 - 3, lineW * 0.8, 6, hi, lineW * 0.1);

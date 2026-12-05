@@ -6,12 +6,12 @@ part of 'styled_player_layout.dart';
 
 const _studioFont = 'Plus Jakarta Sans';
 const _studioHeadline = 'Stack Sans Headline';
-const _studioCircle = Color(0x0DFFFFFF); // white 5%
+const _studioCircle = AppColors.white5; // white 5%
 const _studioGrey = Color(0xB3FFFFFF); // white 70%: flat grey looked disabled
 // Design status bar height: top parts are measured from below it.
 const double _studioStatusH = 44;
 const _studioDur = Duration(milliseconds: 380);
-const _studioCurve = Curves.easeOutCubic;
+const _studioCurve = AppCurves.standard;
 
 enum _StudioMode { player, lyrics, queue }
 
@@ -20,6 +20,7 @@ class _StudioLayout extends ConsumerStatefulWidget {
   final Widget Function(Widget child, FluidSectionMotion motion) fade;
   final Widget Function(Widget art) decorateArt;
   final Widget artImage;
+  final CoverSwipe? coverSwipe;
   final VoidCallback onShowLyrics;
   final VoidCallback onShowOptions;
   final VoidCallback onShowSongInfo;
@@ -43,6 +44,7 @@ class _StudioLayout extends ConsumerStatefulWidget {
     required this.fade,
     required this.decorateArt,
     required this.artImage,
+    this.coverSwipe,
     required this.onShowLyrics,
     required this.onShowOptions,
     required this.onShowSongInfo,
@@ -181,7 +183,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppDurations.short4,
               width: size,
               height: size,
               decoration: BoxDecoration(
@@ -191,7 +193,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
               alignment: Alignment.center,
               child: AnimatedOpacity(
                 opacity: opacity,
-                duration: const Duration(milliseconds: 200),
+                duration: AppDurations.short4,
                 child: SvgPicture.asset(
                   '$_icons/${icon.startsWith('vista_') ? icon : 'studio_$icon'}.svg',
                   height: _studioIconH[icon]! * s,
@@ -305,7 +307,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       behavior: HitTestBehavior.opaque,
                       onTap: widget.onShowSongInfo,
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10 * s),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s10 * s,
+                        ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -460,7 +464,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: AppDurations.short4,
                   color: active ? activeColor : Colors.transparent,
                   child: Stack(
                     children: [
@@ -509,7 +513,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppDurations.short4,
               width: width * s,
               height: 41 * s,
               decoration: BoxDecoration(
@@ -626,8 +630,8 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
         );
         final roundedArt = AnimatedScale(
           scale: v && paused ? 0.92 : 1,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutBack,
+          duration: AppDurations.long1,
+          curve: AppCurves.overshoot,
           child: widget.decorateArt(
             DecoratedBox(
               decoration: BoxDecoration(
@@ -684,11 +688,11 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
               child: AnimatedScale(
                 scale: _menu ? 1 : 0.5,
                 alignment: const Alignment(0.7, 1),
-                duration: const Duration(milliseconds: 280),
+                duration: AppDurations.medium2,
                 curve: _studioCurve,
                 child: AnimatedOpacity(
                   opacity: _menu ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
+                  duration: AppDurations.short4,
                   child: _StudioMenu(
                     scale: s,
                     l10n: l10n,
@@ -757,7 +761,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       SizedBox(
                         height: 60 * s,
                         child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24 * s),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s24 * s,
+                          ),
                           child: transportRow,
                         ),
                       ),
@@ -817,6 +823,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                         : (paused ? 1 : 1.03),
                     whole: v,
                     zoomAlignment: v ? Alignment.topCenter : Alignment.center,
+                    swipe: widget.coverSwipe,
                   ),
                 ),
               )
@@ -975,7 +982,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
-                      padding: EdgeInsets.only(top: 12 * s),
+                      padding: EdgeInsets.only(top: AppSpacing.s12 * s),
                       child: Container(
                         width: 40 * s,
                         height: 5 * s,
@@ -1223,7 +1230,7 @@ class _StudioPlayPause extends ConsumerWidget {
         alignment: Alignment.center,
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: AppDurations.short4,
             transitionBuilder: (child, a) => ScaleTransition(
               scale: a,
               child: FadeTransition(opacity: a, child: child),
@@ -1261,7 +1268,7 @@ Widget _studioTrack(
   bool thick = false,
   Color fillColor = Colors.white,
 }) => AnimatedContainer(
-  duration: const Duration(milliseconds: 150),
+  duration: AppDurations.short3,
   height: (thick ? 13 : 8) * s,
   decoration: BoxDecoration(
     color: _studioCircle,
@@ -1349,7 +1356,7 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
           },
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4 * s),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4 * s),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1448,7 +1455,7 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
     // Right speaker: its two waves light up with the live level.
     Widget wave(String name, double opacity) => AnimatedOpacity(
       opacity: opacity.clamp(0.2, 1.0),
-      duration: const Duration(milliseconds: 150),
+      duration: AppDurations.short3,
       child: SvgPicture.asset(
         '$_icons/$name.svg',
         height: 18 * s,
@@ -1570,7 +1577,7 @@ class _StudioQueue extends ConsumerWidget {
                 onTap();
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: AppDurations.short4,
                 height: 40 * s,
                 decoration: BoxDecoration(
                   color: on ? activeColor : _studioCircle,
@@ -1658,73 +1665,78 @@ class _StudioQueue extends ConsumerWidget {
                     colors: [Colors.white, Colors.white, Colors.transparent],
                     stops: [0, 0.85, 1],
                   ).createShader(rect),
-                  child: ListView.builder(
-                    padding: EdgeInsets.only(bottom: 40 * s),
-                    itemCount: upcoming.length,
-                    itemBuilder: (context, i) {
-                      final (index, song) = upcoming[i];
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          AppHaptics.light();
-                          playback.playAtIndex(index);
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8 * s),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(5 * s),
-                                child: SizedBox.square(
-                                  dimension: 44 * s,
-                                  child: _studioArt(song, 44 * s),
-                                ),
-                              ),
-                              SizedBox(width: 12 * s),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _studioText(
-                                      song.title,
-                                      15 * s,
-                                      Colors.white,
-                                      align: TextAlign.left,
-                                      headline: true,
-                                    ),
-                                    _studioText(
-                                      artistAlbumLabel(
-                                        song,
-                                        l10n,
-                                        showAlbum: false,
-                                      ),
-                                      13 * s,
-                                      _studioGrey,
-                                      align: TextAlign.left,
-                                      headline: true,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  AppHaptics.light();
-                                  playback.removeFromQueue(index);
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.all(6 * s),
-                                  child: Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    size: 18 * s,
-                                    color: _studioGrey,
+                  child: FluidScrollKeepsDown(
+                    child: ListView.builder(
+                      padding: EdgeInsets.only(bottom: AppSpacing.s40 * s),
+                      itemCount: upcoming.length,
+                      itemBuilder: (context, i) {
+                        final (index, song) = upcoming[i];
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            AppHaptics.light();
+                            playback.playAtIndex(index);
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: AppSpacing.s8 * s,
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(5 * s),
+                                  child: SizedBox.square(
+                                    dimension: 44 * s,
+                                    child: _studioArt(song, 44 * s),
                                   ),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 12 * s),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _studioText(
+                                        song.title,
+                                        15 * s,
+                                        Colors.white,
+                                        align: TextAlign.left,
+                                        headline: true,
+                                      ),
+                                      _studioText(
+                                        artistAlbumLabel(
+                                          song,
+                                          l10n,
+                                          showAlbum: false,
+                                        ),
+                                        13 * s,
+                                        _studioGrey,
+                                        align: TextAlign.left,
+                                        headline: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    AppHaptics.light();
+                                    playback.removeFromQueue(index);
+                                  },
+                                  child: Padding(
+                                    padding: EdgeInsets.all(AppSpacing.s6 * s),
+                                    child: Icon(
+                                      Icons.remove_circle_outline_rounded,
+                                      size: 18 * s,
+                                      color: _studioGrey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
         ),
@@ -1770,7 +1782,10 @@ class _StudioMenu extends ConsumerWidget {
         onTap();
       },
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 8 * s),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.s10 * s,
+          vertical: AppSpacing.s8 * s,
+        ),
         child: Row(
           children: [
             Container(
@@ -1778,7 +1793,7 @@ class _StudioMenu extends ConsumerWidget {
               height: 30 * s,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0x12FFFFFF),
+                color: AppColors.white7,
               ),
               child: Icon(icon, size: 15 * s, color: Colors.white),
             ),
@@ -1803,7 +1818,7 @@ class _StudioMenu extends ConsumerWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
         child: Container(
-          padding: EdgeInsets.all(6 * s),
+          padding: EdgeInsets.all(AppSpacing.s6 * s),
           color: const Color(0xDB26221E),
           child: Material(
             type: MaterialType.transparency,
@@ -1836,10 +1851,10 @@ class _StudioMenu extends ConsumerWidget {
                 Container(
                   height: 1,
                   margin: EdgeInsets.symmetric(
-                    horizontal: 8 * s,
-                    vertical: 4 * s,
+                    horizontal: AppSpacing.s8 * s,
+                    vertical: AppSpacing.s4 * s,
                   ),
-                  color: const Color(0x12FFFFFF),
+                  color: AppColors.white7,
                 ),
                 item(
                   Icons.contrast_rounded,

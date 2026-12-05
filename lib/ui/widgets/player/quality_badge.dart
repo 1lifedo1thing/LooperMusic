@@ -7,6 +7,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/playback/data/audio_analyzer.dart';
 import 'package:looper_player/features/settings/domain/quality_badge_style.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 enum QualityTier {
   /// 1-bit DSD (DSF/DFF).
   dsd,
@@ -122,7 +124,7 @@ class QualityBadge extends StatelessWidget {
     required this.info,
     required this.style,
     this.suspectFake = false,
-    this.margin = const EdgeInsets.only(top: 6),
+    this.margin = const EdgeInsets.only(top: AppSpacing.s6),
   });
 
   static const Color _gold = Color(0xFFF5C451);
@@ -313,8 +315,8 @@ class QualityBadge extends StatelessWidget {
     );
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeInOut,
+      duration: AppDurations.medium1,
+      curve: AppCurves.inOut,
       margin: margin,
       padding: EdgeInsets.symmetric(
         horizontal: bare ? 0 : (big ? 12 : 10),

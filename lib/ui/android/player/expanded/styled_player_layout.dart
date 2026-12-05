@@ -8,7 +8,10 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
+import 'gesture_artwork.dart' show queueNeighbours;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -51,6 +54,7 @@ import 'package:looper_player/features/settings/domain/quality_badge_style.dart'
 import 'package:looper_player/features/playback/data/quality_check_service.dart';
 import 'package:looper_player/ui/widgets/player/quality_badge.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'studio_player_layout.dart';
 part 'art_blur_background.dart';
 
@@ -231,7 +235,7 @@ class StyledPlayerLayout extends ConsumerStatefulWidget {
 }
 
 class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
-    with _StyledArt<StyledPlayerLayout> {
+    with TickerProviderStateMixin, _StyledArt<StyledPlayerLayout> {
   @override
   PlayerLayoutStyle get _style => widget.style;
   @override
@@ -263,7 +267,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
         song: song,
         fade: widget.fadeWithSlide,
         decorateArt: (art) => _reportArt(_artGestures(_hero(art))),
-        artImage: _artImage(),
+        artImage: _artImage(swipe: true),
+        coverSwipe: _coverSwipe(),
         onShowLyrics: widget.onShowLyrics,
         onShowOptions: widget.onShowOptions,
         onShowSongInfo: widget.onShowSongInfo,
@@ -343,7 +348,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               height: spec.lyricsHeight * s,
               child: fade(
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: AppDurations.medium3,
                   layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.topLeft,
                     children: [...previous, ?current],
@@ -361,7 +366,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               bottom: fromBottom(spec.bigTitleBottomFromBottom),
               child: fade(
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: AppDurations.medium3,
                   layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.bottomLeft,
                     children: [...previous, ?current],
@@ -607,7 +612,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     top: Radius.circular(7.5 * s),
                     bottom: Radius.circular(artW / 2),
                   ),
-                  child: _artImage(),
+                  child: _artImage(swipe: true),
                 ),
               ),
             ),
@@ -655,7 +660,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(7 * s),
-                  child: _artImage(),
+                  child: _artImage(swipe: true),
                 ),
               ),
             ),
@@ -695,7 +700,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(102 * s),
-                child: _artImage(),
+                child: _artImage(swipe: true),
               ),
             ),
           ),
@@ -733,7 +738,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     color: Colors.white.withValues(alpha: 0.14),
                   ),
                 ),
-                child: ClipOval(child: _artImage()),
+                child: ClipOval(child: _artImage(swipe: true)),
               ),
             ),
           ),
@@ -794,7 +799,10 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 borderRadius: radius,
                 border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
               ),
-              child: ClipRRect(borderRadius: radius, child: _artImage()),
+              child: ClipRRect(
+                borderRadius: radius,
+                child: _artImage(swipe: true),
+              ),
             ),
           ),
         ),
@@ -823,11 +831,11 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   colors: [
                     Colors.white,
                     Colors.white,
-                    Color(0xB8FFFFFF),
+                    AppColors.white72,
                     Colors.transparent,
                   ],
                 ).createShader(rect),
-                child: _artImage(),
+                child: _artImage(swipe: true),
               ),
             ),
           ),
@@ -922,7 +930,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
             ),
             child: AnimatedRotation(
               turns: _extrasOpen ? 0.5 : 0.0,
-              duration: const Duration(milliseconds: 250),
+              duration: AppDurations.medium1,
               child: PlayerControlIcon(
                 Icons.keyboard_arrow_down_rounded,
                 color: Colors.white,
@@ -935,7 +943,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
         Widget starBtn({double? radius, Color? bg}) {
           final fullAccent = ref.watch(_fullAccentColorProvider);
           final useFullAccent = fullAccent != Colors.white;
-          final starCol = useFullAccent ? fullAccent : const Color(0xFFFFD54F);
+          final starCol = useFullAccent ? fullAccent : AppColors.amber;
           return LikeCelebrationSlot(
             isLiked: isStarred,
             starSize: 22 * s,
@@ -951,8 +959,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 _playback.toggleFavorite();
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
+                duration: AppDurations.medium1,
+                curve: AppCurves.standard,
                 width: (bg != null ? 52 : 48) * s,
                 height: (bg != null ? 52 : 48) * s,
                 decoration: BoxDecoration(
@@ -963,8 +971,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 ),
                 child: AnimatedScale(
                   scale: isStarred ? 1.12 : 1.0,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutBack,
+                  duration: AppDurations.short4,
+                  curve: AppCurves.overshoot,
                   child: PlayerControlIcon(
                     isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
                     color: isStarred
@@ -1001,8 +1009,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
             child: InkWell(
               onTap: onTap,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
+                duration: AppDurations.short4,
+                curve: AppCurves.standard,
                 width: (width ?? size) * s,
                 height: (height ?? size) * s,
                 decoration: BoxDecoration(
@@ -1112,8 +1120,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
             body = Column(
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 360),
-                  curve: Curves.easeOutCubic,
+                  duration: AppDurations.medium3,
+                  curve: AppCurves.standard,
                   height: artH + safe.top,
                   width: double.infinity,
                   child: ClipPath(
@@ -1121,7 +1129,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        _reportArt(_artGestures(_hero(_artImage()))),
+                        _reportArt(_artGestures(_hero(_artImage(swipe: true)))),
                         IgnorePointer(
                           child: Align(
                             alignment: Alignment.topCenter,
@@ -1181,12 +1189,14 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                   showQualityDetailsSheet(context, song),
                               child: Container(
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: 10 * s,
-                                  vertical: 5 * s,
+                                  horizontal: AppSpacing.s10 * s,
+                                  vertical: AppSpacing.s5 * s,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(999),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.full,
+                                  ),
                                 ),
                                 child: Text(
                                   badgeText,
@@ -1207,10 +1217,10 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      28 * s,
-                      10 * s,
-                      28 * s,
-                      24 * s + safe.bottom,
+                      AppSpacing.s28 * s,
+                      AppSpacing.s10 * s,
+                      AppSpacing.s28 * s,
+                      AppSpacing.s24 * s + safe.bottom,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -1218,9 +1228,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                       children: [
                         Expanded(
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
+                            duration: AppDurations.medium2,
+                            switchInCurve: AppCurves.standard,
+                            switchOutCurve: AppCurves.exit,
                             layoutBuilder: (current, previous) => Stack(
                               fit: StackFit.expand,
                               alignment: Alignment.bottomLeft,
@@ -1351,7 +1361,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                       duration: const Duration(
                                         milliseconds: 260,
                                       ),
-                                      curve: Curves.easeOutCubic,
+                                      curve: AppCurves.standard,
                                       height: 80 * s,
                                       decoration: BoxDecoration(
                                         color: c.primary,
@@ -1409,7 +1419,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                 child: Container(
                                   height: 44 * s,
                                   padding: EdgeInsets.symmetric(
-                                    horizontal: 18 * s,
+                                    horizontal: AppSpacing.s18 * s,
                                   ),
                                   decoration: BoxDecoration(
                                     color: lyricsOn
@@ -1459,10 +1469,10 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                 .clamp(80 * s, 326 * s);
             body = Padding(
               padding: EdgeInsets.fromLTRB(
-                24 * s,
-                safe.top + 14 * s,
-                24 * s,
-                24 * s + safe.bottom,
+                AppSpacing.s24 * s,
+                safe.top + AppSpacing.s14 * s,
+                AppSpacing.s24 * s,
+                AppSpacing.s24 * s + safe.bottom,
               ),
               child: Column(
                 children: [
@@ -1507,8 +1517,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   ),
                   SizedBox(height: 22 * s),
                   AnimatedContainer(
-                    duration: const Duration(milliseconds: 360),
-                    curve: Curves.easeOutCubic,
+                    duration: AppDurations.medium3,
+                    curve: AppCurves.standard,
                     width: artSide,
                     height: artSide,
                     child: _reportArt(
@@ -1518,7 +1528,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                             key: ValueKey(shape),
                             playing: isPlaying,
                             shape: shape,
-                            child: _artImage(),
+                            child: _artImage(swipe: true),
                           ),
                         ),
                       ),
@@ -1567,12 +1577,14 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                     showQualityDetailsSheet(context, song),
                                 child: Container(
                                   padding: EdgeInsets.symmetric(
-                                    horizontal: 9 * s,
-                                    vertical: 4 * s,
+                                    horizontal: AppSpacing.s9 * s,
+                                    vertical: AppSpacing.s4 * s,
                                   ),
                                   decoration: BoxDecoration(
                                     color: c.container,
-                                    borderRadius: BorderRadius.circular(999),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.full,
+                                    ),
                                   ),
                                   child: Text(
                                     badgeText,
@@ -1593,9 +1605,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   ),
                   Expanded(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
+                      duration: AppDurations.medium2,
+                      switchInCurve: AppCurves.standard,
+                      switchOutCurve: AppCurves.exit,
                       layoutBuilder: (current, previous) => Stack(
                         fit: StackFit.expand,
                         children: [...previous, ?current],
@@ -1603,7 +1615,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                       child: hasLyrics
                           ? Padding(
                               key: const ValueKey('clover_lyrics'),
-                              padding: EdgeInsets.only(top: 14 * s),
+                              padding: EdgeInsets.only(top: AppSpacing.s14 * s),
                               child: fade(
                                 _lyricsBlock(s),
                                 FluidSectionMotion.songInfo,
@@ -1631,7 +1643,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   fade(
                     Container(
                       height: 84 * s,
-                      padding: EdgeInsets.all(6 * s),
+                      padding: EdgeInsets.all(AppSpacing.s6 * s),
                       decoration: BoxDecoration(
                         color: c.container,
                         borderRadius: BorderRadius.circular(42 * s),
@@ -1668,8 +1680,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                               _playback.togglePlay();
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 260),
-                              curve: Curves.easeOutCubic,
+                              duration: AppDurations.medium1,
+                              curve: AppCurves.standard,
                               width: 92 * s,
                               height: 72 * s,
                               decoration: BoxDecoration(
@@ -1747,7 +1759,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     onTap: () => showQualityDetailsSheet(context, song),
                     child: Container(
                       height: 60 * s,
-                      padding: EdgeInsets.only(left: 14 * s),
+                      padding: EdgeInsets.only(left: AppSpacing.s14 * s),
                       decoration: BoxDecoration(
                         color: c.container,
                         borderRadius: radius,
@@ -1784,10 +1796,10 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
 
             body = Padding(
               padding: EdgeInsets.fromLTRB(
-                24 * s,
-                safe.top + 14 * s,
-                24 * s,
-                24 * s + safe.bottom,
+                AppSpacing.s24 * s,
+                safe.top + AppSpacing.s14 * s,
+                AppSpacing.s24 * s,
+                AppSpacing.s24 * s + safe.bottom,
               ),
               child: Column(
                 children: [
@@ -1804,7 +1816,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                               child: Container(
                                 height: 32 * s,
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: 12 * s,
+                                  horizontal: AppSpacing.s12 * s,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.08),
@@ -1847,9 +1859,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   SizedBox(height: 16 * s),
                   Expanded(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
+                      duration: AppDurations.medium2,
+                      switchInCurve: AppCurves.standard,
+                      switchOutCurve: AppCurves.exit,
                       layoutBuilder: (current, previous) => Stack(
                         fit: StackFit.expand,
                         children: [...previous, ?current],
@@ -1884,7 +1896,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                                 clipper: ExpressiveShapeClipper(
                                                   shape,
                                                 ),
-                                                child: _artImage(),
+                                                child: _artImage(swipe: true),
                                               ),
                                             ),
                                           ),
@@ -1929,11 +1941,13 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   Row(
                     children: [
                       AnimatedSize(
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeOutCubic,
+                        duration: AppDurations.medium2,
+                        curve: AppCurves.standard,
                         child: hasLyrics
                             ? Padding(
-                                padding: EdgeInsets.only(right: 14 * s),
+                                padding: EdgeInsets.only(
+                                  right: AppSpacing.s14 * s,
+                                ),
                                 child: SizedBox(
                                   width: 56 * s,
                                   height: 56 * s,
@@ -2044,9 +2058,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
           default:
             body = Padding(
               padding: EdgeInsets.fromLTRB(
-                28 * s,
-                safe.top + 14 * s,
-                28 * s,
+                AppSpacing.s28 * s,
+                safe.top + AppSpacing.s14 * s,
+                AppSpacing.s28 * s,
                 26 * s + safe.bottom,
               ),
               child: Column(
@@ -2093,9 +2107,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   SizedBox(height: 14 * s),
                   Expanded(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
+                      duration: AppDurations.medium2,
+                      switchInCurve: AppCurves.standard,
+                      switchOutCurve: AppCurves.exit,
                       layoutBuilder: (current, previous) => Stack(
                         fit: StackFit.expand,
                         children: [...previous, ?current],
@@ -2190,7 +2204,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                                       ExpressiveShapeClipper(
                                                         shape,
                                                       ),
-                                                  child: _artImage(),
+                                                  child: _artImage(swipe: true),
                                                 ),
                                               ),
                                             ),
@@ -2259,8 +2273,12 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                                     child: Container(
                                                       padding:
                                                           EdgeInsets.symmetric(
-                                                            horizontal: 9 * s,
-                                                            vertical: 4 * s,
+                                                            horizontal:
+                                                                AppSpacing.s9 *
+                                                                s,
+                                                            vertical:
+                                                                AppSpacing.s4 *
+                                                                s,
                                                           ),
                                                       decoration: BoxDecoration(
                                                         color: c.container,
@@ -2331,8 +2349,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                             _playback.togglePlay();
                           },
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 260),
-                            curve: Curves.easeOutCubic,
+                            duration: AppDurations.medium1,
+                            curve: AppCurves.standard,
                             width: 128 * s,
                             height: 88 * s,
                             decoration: BoxDecoration(
@@ -2376,7 +2394,9 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                   SizedBox(height: 22 * s),
                   fade(
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10 * s),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s10 * s,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -2412,7 +2432,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          const ColoredBox(color: Color(0xFF08080A)),
+                          const ColoredBox(color: AppColors.grey08),
                           if (blur && m3Override != null)
                             ArtBlurBackground(
                               key: ValueKey(('m3_blur', m3Override)),
@@ -2510,7 +2530,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(5 * s),
-                child: _artImage(),
+                child: _artImage(swipe: true),
               ),
             ),
           ),
@@ -2521,7 +2541,8 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
 }
 
 /// Artwork pieces shared by the portrait and landscape styled layouts.
-mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+mixin _StyledArt<T extends ConsumerStatefulWidget>
+    on ConsumerState<T>, TickerProvider {
   PlayerLayoutStyle get _style;
   Song get _song;
   bool get _enableSlide;
@@ -2543,7 +2564,99 @@ mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   @override
   void dispose() {
     _expandProgress.removeListener(_closeExtrasWhenCollapsed);
+    _artSnap.dispose();
+    _artSwipe.dispose();
     super.dispose();
+  }
+
+  // Cover swipe (docs/artwork-swipe), ported from GestureArtworkWithFeedback:
+  // offset as a fraction of the art width, <0 toward next. A notifier, so
+  // drag frames repaint only the covers, never the layout.
+  final ValueNotifier<double> _artSwipe = ValueNotifier(0);
+  late final AnimationController _artSnap = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(() => _artSwipe.value = _artSnap.value);
+  static final SpringDescription _swipeSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 520, ratio: 1);
+  double _fingerFrac = 0;
+  // Tells _StyledArtwork to land the swiped-to song without a cross-fade:
+  // the neighbour cover is already showing it.
+  bool _swipeSkipped = false;
+  String? _swipeSongId;
+
+  @override
+  void didUpdateWidget(T old) {
+    super.didUpdateWidget(old);
+    if (_song.path == _swipeSongId) return;
+    _swipeSongId = _song.path;
+    _artSnap.stop();
+    _artSwipe.value = 0;
+    if (_swipeSkipped) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _swipeSkipped = false,
+      );
+    }
+  }
+
+  (Song?, Song?) _neighbours(PlaybackState playback) => queueNeighbours(
+    playback.queue,
+    playback.repeatMode,
+    playback.queue.indexWhere((s) => s.path == _song.path),
+  );
+
+  TickerFuture _springArt(double to, double velocity) => _artSnap.animateWith(
+    SpringSimulation(
+      _swipeSpring,
+      _artSwipe.value,
+      to,
+      velocity,
+      snapToEnd: true,
+    ),
+  );
+
+  void _artSwipeUpdate(double dx, double width) {
+    _fingerFrac += dx / width;
+    final (prev, next) = _neighbours(ref.read(playbackProvider));
+    final bool blocked =
+        (_fingerFrac < 0 && next == null) || (_fingerFrac > 0 && prev == null);
+    _artSwipe.value = blocked
+        ? _fingerFrac.sign *
+              rubberBand(_fingerFrac.abs() * width, width * 0.18) /
+              width
+        : _fingerFrac;
+  }
+
+  void _artSwipeEnd(double velocityPx, double width) {
+    final double v = velocityPx / width;
+    final double projected = _artSwipe.value + v * 0.15;
+    final (prev, next) = _neighbours(ref.read(playbackProvider));
+    final int dir = projected < -0.3 && next != null
+        ? -1
+        : projected > 0.3 && prev != null
+        ? 1
+        : 0;
+    if (dir == 0) {
+      _springArt(0, v);
+      return;
+    }
+    _swipeSkipped = true;
+    AppHaptics.light();
+    final String from = _song.path;
+    // Out to the neighbour's spot (one width plus the 16 px gap), then skip.
+    // A grab mid-flight stops the spring and its future never completes.
+    _springArt(dir * (1 + 16 / width), v).then((_) async {
+      if (!mounted) return;
+      final playback = ref.read(playbackProvider.notifier);
+      await (dir < 0
+          ? playback.skipNext()
+          : playback.skipPrevious(force: true));
+      await SchedulerBinding.instance.endOfFrame;
+      // Skip failed (or no song change yet): bring the cover back.
+      if (mounted && _song.path == from && _artSwipe.value.abs() >= 1) {
+        _swipeSkipped = false;
+        _springArt(0, 0);
+      }
+    });
   }
 
   // The menu doesn't survive closing the player.
@@ -2570,8 +2683,6 @@ mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     child: _LyricsBlock(scale: s),
   );
 
-  double _artDragDx = 0.0;
-
   // Shared artwork gestures: tap opens lyrics, swipe skips, double tap on a
   // side seeks 10s, long press opens the song menu (no top bar here) and
   // a ~3 s hold opens the style picker.
@@ -2585,24 +2696,30 @@ mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         ref.read(playbackProvider.notifier).seekRelative(left ? -10 : 10);
       },
       onDoubleTap: () {},
-      onHorizontalDragStart: (_) => _artDragDx = 0.0,
-      onHorizontalDragUpdate: (details) => _artDragDx += details.delta.dx,
-      onHorizontalDragEnd: (details) {
-        final v = details.primaryVelocity ?? 0;
-        final bool isNext = _artDragDx < -50 || v < -300;
-        final bool isPrev = _artDragDx > 50 || v > 300;
-        _artDragDx = 0.0;
-        if (!isNext && !isPrev) return;
-        AppHaptics.light();
-        final playback = ref.read(playbackProvider.notifier);
-        final fullAccent = ref.watch(_fullAccentColorProvider);
-        final fullFilter = fullAccent == Colors.white
-            ? null
-            : ColorFilter.mode(fullAccent, BlendMode.srcIn);
-        isNext ? playback.skipNext() : playback.skipPrevious(force: true);
-      },
-      onHorizontalDragCancel: () => _artDragDx = 0.0,
-      child: HoldForPlayerStyles(onLongPress: _onShowOptions, child: child),
+      child: RawGestureDetector(
+        gestures: {
+          FluidSideSwipeRecognizer:
+              GestureRecognizerFactoryWithHandlers<FluidSideSwipeRecognizer>(
+                () => FluidSideSwipeRecognizer(debugOwner: this),
+                (r) => r
+                  ..onStart = (_) {
+                    // Catch a settling cover: continue from where it is.
+                    _artSnap.stop();
+                    _fingerFrac = _artSwipe.value;
+                  }
+                  ..onUpdate = (d) {
+                    _artSwipeUpdate(d.delta.dx, box.maxWidth);
+                  }
+                  ..onEnd = (d) {
+                    _artSwipeEnd(d.primaryVelocity ?? 0, box.maxWidth);
+                  }
+                  ..onCancel = () {
+                    _springArt(0, 0);
+                  },
+              ),
+        },
+        child: HoldForPlayerStyles(onLongPress: _onShowOptions, child: child),
+      ),
     ),
   );
 
@@ -2614,21 +2731,71 @@ mixin _StyledArt<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     child: child,
   );
 
-  Widget _artImage() => _StyledArtwork(song: _song, style: _style);
+  /// The cover swipe for a carousel (the immersive art takes it directly).
+  CoverSwipe _coverSwipe() {
+    final (prev, next) = _neighbours(ref.watch(playbackProvider));
+    return (offset: _artSwipe, prev: prev, next: next);
+  }
+
+  /// [swipe]: the main cover, which slides with the cover swipe. Small
+  /// thumbnails stay static.
+  Widget _artImage({bool swipe = false}) {
+    if (!swipe) return _StyledArtwork(song: _song, style: _style);
+    final (prev, next) = _neighbours(ref.watch(playbackProvider));
+    return _StyledArtwork(
+      song: _song,
+      style: _style,
+      swipe: _artSwipe,
+      prev: prev,
+      next: next,
+      skipFade: _swipeSkipped,
+    );
+  }
 }
 
 class _StyledArtwork extends StatelessWidget {
   final Song song;
   final PlayerLayoutStyle style;
-  const _StyledArtwork({required this.song, required this.style});
+  final ValueListenable<double>? swipe;
+  final Song? prev;
+  final Song? next;
+  final bool skipFade;
+  const _StyledArtwork({
+    required this.song,
+    required this.style,
+    this.swipe,
+    this.prev,
+    this.next,
+    this.skipFade = false,
+  });
 
-  // A swipe changes the song at once; the cover cross-fades smoothly via GPU
-  // alpha compositing (no per-frame ImageFilter.blur saveLayers).
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 280),
-    switchInCurve: Curves.easeOutCubic,
-    switchOutCurve: Curves.easeInCubic,
+  Widget build(BuildContext context) {
+    final Widget current = _switcher();
+    if (swipe == null) return current;
+    // Inside the style's own clip, so the neighbour shows through the
+    // frame (circle, M3 shape, rounded rect).
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final int cacheWidth = (MediaQuery.sizeOf(context).width * dpr).toInt();
+    return CoverSwipeCarousel(
+      swipe: swipe!,
+      prev: prev == null
+          ? null
+          : CoverSwipeCarousel.cover(prev!, cacheWidth: cacheWidth),
+      next: next == null
+          ? null
+          : CoverSwipeCarousel.cover(next!, cacheWidth: cacheWidth),
+      child: current,
+    );
+  }
+
+  // A song change from the buttons, notification or auto-advance
+  // cross-fades via GPU alpha compositing (no per-frame ImageFilter.blur
+  // saveLayers); a swipe lands at once.
+  Widget _switcher() => AnimatedSwitcher(
+    duration: skipFade ? Duration.zero : AppDurations.medium2,
+    switchInCurve: AppCurves.standard,
+    switchOutCurve: AppCurves.exit,
     layoutBuilder: (current, previous) =>
         Stack(fit: StackFit.expand, children: [...previous, ?current]),
     transitionBuilder: (child, animation) =>
@@ -2909,8 +3076,8 @@ class _IconTapState extends State<_IconTap> {
           child: Center(
             child: AnimatedScale(
               scale: _down ? 0.82 : 1,
-              duration: const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
+              duration: AppDurations.short2,
+              curve: AppCurves.easeOut,
               child: widget.child,
             ),
           ),
@@ -2942,7 +3109,7 @@ class _PlayPauseButton extends ConsumerWidget {
         alignment: Alignment.center,
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: AppDurations.short4,
             transitionBuilder: (child, a) => ScaleTransition(
               scale: a,
               child: FadeTransition(opacity: a, child: child),
@@ -2995,9 +3162,9 @@ class _ExtrasToggle extends StatelessWidget {
       semanticLabel: open ? l10n.close : l10n.showMore,
       onTap: onToggle,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
+        duration: AppDurations.medium2,
+        switchInCurve: AppCurves.standard,
+        switchOutCurve: AppCurves.exit,
         transitionBuilder: (child, a) => RotationTransition(
           turns: Tween(begin: -0.25, end: 0.0).animate(a),
           child: FadeTransition(opacity: a, child: child),
@@ -3053,8 +3220,8 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
-    reverseDuration: const Duration(milliseconds: 280),
+    duration: AppDurations.medium4,
+    reverseDuration: AppDurations.medium2,
     value: widget.open ? 1.0 : 0.0,
   );
 
@@ -3228,7 +3395,7 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
               onTap: widget.onClose,
               child: ColoredBox(
                 color: Colors.black.withValues(
-                  alpha: 0.8 * Curves.easeOut.transform(t),
+                  alpha: 0.8 * AppCurves.easeOut.transform(t),
                 ),
               ),
             ),
@@ -3236,7 +3403,7 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
               () {
                 // Staggered outward, each over its own slice of the motion.
                 final double start = i * 0.07;
-                final double it = Curves.easeOutCubic.transform(
+                final double it = AppCurves.standard.transform(
                   ((t - start) / 0.64).clamp(0.0, 1.0),
                 );
                 final double cy = down
@@ -3250,7 +3417,7 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
                   height: 2 * r,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF262626),
+                    color: AppColors.grey26,
                     shape: BoxShape.circle,
                   ),
                   child: item.icon,
@@ -3416,8 +3583,8 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
       animate
           ? _scroll.animateTo(
               target,
-              duration: const Duration(milliseconds: 520),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.long2,
+              curve: AppCurves.standard,
             )
           : _scroll.jumpTo(target);
     });
@@ -3516,8 +3683,8 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
             : math.max(0.04, 0.16 - distance * 0.03);
         child = AnimatedDefaultTextStyle(
           key: const ValueKey('plain'),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic,
+          duration: AppDurations.medium4,
+          curve: AppCurves.standard,
           style: style.copyWith(
             color: (synced && current ? active : Colors.white).withValues(
               alpha: alpha,
@@ -3559,8 +3726,8 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
               },
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: sigma),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic,
+          duration: AppDurations.medium4,
+          curve: AppCurves.standard,
           // Always the same tree (enabled toggles): swapping ImageFiltered
           // in and out remounted the line and made it flash.
           builder: (context, v, c) => ImageFiltered(
@@ -3574,10 +3741,10 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
             child: AnimatedScale(
               scale: !synced || current || _browsing ? 1.0 : 0.93,
               alignment: side,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.medium2,
+              curve: AppCurves.standard,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
+                duration: AppDurations.medium1,
                 layoutBuilder: (current, previous) => Stack(
                   alignment: opp ? Alignment.topRight : Alignment.topLeft,
                   children: [...previous, ?current],
@@ -3615,13 +3782,15 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
             ],
             stops: [0, 0.06, 0.88, 1],
           ).createShader(rect),
-          child: SingleChildScrollView(
-            controller: _scroll,
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.only(bottom: 200 * s),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (int i = 0; i < lines.length; i++) line(i)],
+          child: FluidScrollKeepsDown(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.only(bottom: 200 * s),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [for (int i = 0; i < lines.length; i++) line(i)],
+              ),
             ),
           ),
         ),
@@ -3708,10 +3877,7 @@ class _StyledQualityBadge extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 7.5 * scale),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              border: Border.all(
-                color: const Color(0x80FFFFFF),
-                width: 1.5 * scale,
-              ),
+              border: Border.all(color: AppColors.white50, width: 1.5 * scale),
               borderRadius: BorderRadius.circular(4.25 * scale),
             ),
             child: Text(
@@ -3724,14 +3890,14 @@ class _StyledQualityBadge extends ConsumerWidget {
                 fontWeight: FontWeight.w700,
                 fontSize: 11.5 * scale,
                 height: 1,
-                color: const Color(0x80FFFFFF),
+                color: AppColors.white50,
               ),
             ),
           )
         : Container(
             padding: EdgeInsets.symmetric(
-              horizontal: 5 * scale,
-              vertical: 2 * scale,
+              horizontal: AppSpacing.s5 * scale,
+              vertical: AppSpacing.s2 * scale,
             ),
             decoration: BoxDecoration(
               color: (tint ?? Colors.white).withValues(alpha: 0.05),
@@ -4143,7 +4309,7 @@ class _ArcPainter extends CustomPainter {
       endDeg * toRad,
       sweep,
       false,
-      paint..color = const Color(0xFFD9D9D9).withValues(alpha: 0.1),
+      paint..color = AppColors.greyD9.withValues(alpha: 0.1),
     );
     if (fraction > 0) {
       canvas.drawArc(
@@ -4243,7 +4409,7 @@ class _LinearSeekRowState extends ConsumerState<_LinearSeekRow>
         ConstrainedBox(
           constraints: BoxConstraints(minWidth: 46 * s),
           child: Padding(
-            padding: EdgeInsets.only(left: 6 * s),
+            padding: EdgeInsets.only(left: AppSpacing.s6 * s),
             child: _timeText(
               UiUtils.formatTotalOrRemaining(
                 shown,
@@ -4354,7 +4520,7 @@ class StyledLandscapeLayout extends ConsumerStatefulWidget {
 }
 
 class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
-    with _StyledArt<StyledLandscapeLayout> {
+    with TickerProviderStateMixin, _StyledArt<StyledLandscapeLayout> {
   @override
   PlayerLayoutStyle get _style => widget.style;
   // Landscape player: both system bars hidden once it is fully open, back
@@ -4412,7 +4578,8 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
         song: song,
         fade: widget.fadeWithSlide,
         decorateArt: (art) => _artGestures(_hero(art)),
-        artImage: _artImage(),
+        artImage: _artImage(swipe: true),
+        coverSwipe: _coverSwipe(),
         onShowLyrics: widget.onShowLyrics,
         onShowOptions: widget.onShowOptions,
         onShowSongInfo: widget.onShowSongInfo,
@@ -4560,7 +4727,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
               height: 251 * s,
               child: fade(
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: AppDurations.medium3,
                   child: hasLyrics
                       ? _lyricsBlock(s)
                       : Align(
@@ -4729,7 +4896,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           borderRadius: BorderRadius.horizontal(
             right: Radius.circular(200 * s),
           ),
-          child: _artImage(),
+          child: _artImage(swipe: true),
         ),
       ),
       // FullBleed: borderless edge-to-edge art melting into the background.
@@ -4742,11 +4909,11 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           colors: [
             Colors.white,
             Colors.white,
-            Color(0xB8FFFFFF),
+            AppColors.white72,
             Colors.transparent,
           ],
         ).createShader(rect),
-        child: _artImage(),
+        child: _artImage(swipe: true),
       ),
       PlayerLayoutStyle.disc => DecoratedBox(
         decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: shadow),
@@ -4755,7 +4922,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
             shape: BoxShape.circle,
             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
           ),
-          child: ClipOval(child: _artImage()),
+          child: ClipOval(child: _artImage(swipe: true)),
         ),
       ),
       PlayerLayoutStyle.asymmetric => DecoratedBox(
@@ -4765,7 +4932,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.only(bottomRight: Radius.circular(40 * s)),
-          child: _artImage(),
+          child: _artImage(swipe: true),
         ),
       ),
       PlayerLayoutStyle.capsule => DecoratedBox(
@@ -4780,7 +4947,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(102 * s * artScale),
-            child: _artImage(),
+            child: _artImage(swipe: true),
           ),
         ),
       ),
@@ -4791,7 +4958,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5 * s),
-          child: _artImage(),
+          child: _artImage(swipe: true),
         ),
       ),
     };
@@ -4873,7 +5040,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
           if (style == PlayerLayoutStyle.m3scallop) {
             return ClipPath(
               clipper: const ScallopEdgeClipper(),
-              child: _artImage(),
+              child: _artImage(swipe: true),
             );
           }
           if (style == PlayerLayoutStyle.m3clover) {
@@ -4881,16 +5048,16 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
               key: ValueKey(shape),
               playing: isPlaying,
               shape: shape,
-              child: _artImage(),
+              child: _artImage(swipe: true),
             );
           }
           final artShape = shape;
           return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
+            duration: AppDurations.medium2,
             child: ClipPath(
               key: ValueKey((song.id, artShape)),
               clipper: ExpressiveShapeClipper(artShape),
-              child: _artImage(),
+              child: _artImage(swipe: true),
             ),
           );
         }
@@ -4914,7 +5081,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
               _playback.togglePlay();
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
+              duration: AppDurations.medium1,
               width: 84 * s,
               height: 58 * s,
               decoration: BoxDecoration(
@@ -4948,7 +5115,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          const ColoredBox(color: Color(0xFF08080A)),
+                          const ColoredBox(color: AppColors.grey08),
                           if (blur && m3Override != null)
                             ArtBlurBackground(
                               key: ValueKey(('m3_land_blur', m3Override)),
@@ -4999,7 +5166,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      _artGestures(_hero(_artImage())),
+                      _artGestures(_hero(_artImage(swipe: true))),
                       if (ref.watch(
                         settingsProvider.select((s) => s.showQualityBadge),
                       ))
@@ -5010,12 +5177,14 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                             onTap: () => showQualityDetailsSheet(context, song),
                             child: Container(
                               padding: EdgeInsets.symmetric(
-                                horizontal: 10 * s,
-                                vertical: 5 * s,
+                                horizontal: AppSpacing.s10 * s,
+                                vertical: AppSpacing.s5 * s,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.black.withValues(alpha: 0.35),
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.full,
+                                ),
                               ),
                               child: Text(
                                 QualityBadge.textFor(
@@ -5099,7 +5268,9 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                       ) => Expanded(
                         child: Container(
                           height: 46 * s,
-                          padding: EdgeInsets.symmetric(horizontal: 14 * s),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s14 * s,
+                          ),
                           decoration: BoxDecoration(
                             color: c.container,
                             borderRadius: radius,
@@ -5218,8 +5389,8 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                                 _playback.togglePlay();
                               },
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 240),
-                                curve: Curves.easeOutCubic,
+                                duration: AppDurations.medium1,
+                                curve: AppCurves.standard,
                                 height: 60 * s,
                                 decoration: BoxDecoration(
                                   color: c.primary,
@@ -5268,7 +5439,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                     PlayerLayoutStyle.m3clover => Center(
                       child: Container(
                         height: 64 * s,
-                        padding: EdgeInsets.all(5 * s),
+                        padding: EdgeInsets.all(AppSpacing.s5 * s),
                         decoration: BoxDecoration(
                           color: c.container,
                           borderRadius: BorderRadius.circular(32 * s),
@@ -5409,7 +5580,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                         LikeCelebrationSlot(
                           isLiked: isStarred,
                           starSize: 24 * s,
-                          starColor: const Color(0xFFFFD54F),
+                          starColor: AppColors.amber,
                           onToggle: _playback.toggleFavorite,
                           child: IconButton(
                             onPressed: () {
@@ -5421,7 +5592,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                                   ? Icons.star_rounded
                                   : Icons.star_outline_rounded,
                               color: isStarred
-                                  ? const Color(0xFFFFD54F)
+                                  ? AppColors.amber
                                   : Colors.white.withValues(alpha: 0.85),
                               size: 24 * s,
                             ),
@@ -5476,7 +5647,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                           LikeCelebrationSlot(
                             isLiked: isStarred,
                             starSize: 20 * s,
-                            starColor: const Color(0xFFFFD54F),
+                            starColor: AppColors.amber,
                             onToggle: _playback.toggleFavorite,
                             child: IconButton(
                               onPressed: () {
@@ -5488,7 +5659,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                                     ? Icons.star_rounded
                                     : Icons.star_outline_rounded,
                                 color: isStarred
-                                    ? const Color(0xFFFFD54F)
+                                    ? AppColors.amber
                                     : Colors.white.withValues(alpha: 0.85),
                                 size: 20 * s,
                               ),
@@ -5502,9 +5673,11 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                                 .updatePlayerLyricLine(!lyricsOn);
                           },
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: AppDurations.short4,
                             height: 34 * s,
-                            padding: EdgeInsets.symmetric(horizontal: 14 * s),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s14 * s,
+                            ),
                             decoration: BoxDecoration(
                               color: lyricsOn
                                   ? c.primary
@@ -5541,7 +5714,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                               _playback.toggleShuffle();
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: AppDurations.short4,
                               width: 40 * s,
                               height: 34 * s,
                               decoration: BoxDecoration(
@@ -5565,7 +5738,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                               _playback.nextRepeatMode();
                             },
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
+                              duration: AppDurations.short4,
                               width: 40 * s,
                               height: 34 * s,
                               decoration: BoxDecoration(
@@ -5757,46 +5930,50 @@ class _LandscapeArcSeekBarState extends ConsumerState<_LandscapeArcSeekBar>
       ),
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.deferToChild,
-      onTapUp: (d) => tapSeek(_fractionAt(d.localPosition)),
-      onVerticalDragStart: (d) => scrubStart(_fractionAt(d.localPosition)),
-      onVerticalDragUpdate: (d) => scrubUpdate(_fractionAt(d.localPosition)),
-      onVerticalDragEnd: (_) => scrubEnd(),
-      onVerticalDragCancel: scrubEnd,
-      child: Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: _ArcPainter(
-                color: ref.watch(_fullAccentColorProvider),
-                center: c,
-                rx: _rx * s,
-                ry: _ry * s,
-                stroke: 6.5 * s,
-                fraction: f,
-                startDeg: _startDeg,
-                endDeg: _endDeg,
+    // The arc scrubs on vertical drags, so it keeps downward moves too.
+    return Listener(
+      onPointerDown: (_) => FluidPlayerPanRecognizer.childClaimsDown = true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.deferToChild,
+        onTapUp: (d) => tapSeek(_fractionAt(d.localPosition)),
+        onVerticalDragStart: (d) => scrubStart(_fractionAt(d.localPosition)),
+        onVerticalDragUpdate: (d) => scrubUpdate(_fractionAt(d.localPosition)),
+        onVerticalDragEnd: (_) => scrubEnd(),
+        onVerticalDragCancel: scrubEnd,
+        child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: _ArcPainter(
+                  color: ref.watch(_fullAccentColorProvider),
+                  center: c,
+                  rx: _rx * s,
+                  ry: _ry * s,
+                  stroke: 6.5 * s,
+                  fraction: f,
+                  startDeg: _startDeg,
+                  endDeg: _endDeg,
+                ),
               ),
             ),
-          ),
-          label(
-            UiUtils.formatPlaybackDuration(shown),
-            const Offset(107.5, 154.5),
-          ),
-          label(
-            UiUtils.formatTotalOrRemaining(
-              shown,
-              duration,
-              showRemaining: ref.watch(
-                settingsProvider.select((s) => s.showRemainingTime ?? false),
-              ),
+            label(
+              UiUtils.formatPlaybackDuration(shown),
+              const Offset(107.5, 154.5),
             ),
-            const Offset(106, -166.5),
-          ),
-        ],
+            label(
+              UiUtils.formatTotalOrRemaining(
+                shown,
+                duration,
+                showRemaining: ref.watch(
+                  settingsProvider.select((s) => s.showRemainingTime ?? false),
+                ),
+              ),
+              const Offset(106, -166.5),
+            ),
+          ],
+        ),
       ),
     );
   }

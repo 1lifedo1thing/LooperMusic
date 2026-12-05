@@ -9,6 +9,8 @@ import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// 04 · Minimal Line navbar: 1dp hairline across top, icons only with an
 /// animated 16×3 white indicator bar under the active tab.
 class MinimalNavbar extends ConsumerWidget {
@@ -89,15 +91,15 @@ class MinimalNavbar extends ConsumerWidget {
                             BlendMode.srcIn,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.s8),
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOutCubic,
+                          duration: AppDurations.medium2,
+                          curve: AppCurves.standard,
                           width: currentIndex == i ? 16 : 0,
                           height: 3,
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(2),
+                            borderRadius: BorderRadius.circular(AppRadius.xxs),
                           ),
                         ),
                       ],

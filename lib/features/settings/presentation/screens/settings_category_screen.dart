@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/features/online/data/innertube.dart';
@@ -36,6 +37,8 @@ import 'package:looper_player/ui/widgets/common/setup_kit.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/ui/android/player/expanded/expressive_player_widgets.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 class SettingsCategoryScreen extends ConsumerWidget {
   final String categoryId;
@@ -136,8 +139,11 @@ class SettingsCategoryScreen extends ConsumerWidget {
             else
               const AlwaysBlurSheetsTile(),
             sub(settings.showSheetBlurSliders, const [
-              HeaderBlurIntensitySlider(),
               SheetBlurIntensitySlider(),
+            ]),
+            const PageHeaderBlurTile(),
+            sub(settings.showHeaderBlurSlider, const [
+              HeaderBlurIntensitySlider(),
             ]),
             const StatusBarBlurTile(),
             sub(settings.showStatusBarBlurSlider, const [
@@ -450,7 +456,10 @@ class SettingsCategoryScreen extends ConsumerWidget {
         ), //2
         Padding(
           //3
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s20,
+            vertical: AppSpacing.s16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -462,25 +471,25 @@ class SettingsCategoryScreen extends ConsumerWidget {
                   color: Colors.white.withValues(alpha: 0.7),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               InfoSubTile(
                 icon: LucideIcons.music,
                 title: l10n.corePurpose,
                 description: l10n.corePurposeDesc,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               InfoSubTile(
                 icon: LucideIcons.shieldCheck,
                 title: l10n.whyPermissionsUsed,
                 description: l10n.whyPermissionsUsedDesc,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               InfoSubTile(
                 icon: LucideIcons.globe,
                 title: l10n.whyInternetUsed,
                 description: l10n.whyInternetUsedDesc,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               InfoSubTile(
                 icon: LucideIcons.lock,
                 title: l10n.privacySafety,
@@ -520,7 +529,12 @@ class SettingsCategoryScreen extends ConsumerWidget {
           data: settingsTheme(Theme.of(context)),
           child: ListView(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 40),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s22,
+              AppSpacing.s4,
+              AppSpacing.s22,
+              AppSpacing.s40,
+            ),
             physics: const LooperScrollPhysics(),
             children: _groups(sections, collapsed),
           ),
@@ -542,7 +556,12 @@ class SettingsCategoryScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s22,
+                      AppSpacing.s12,
+                      AppSpacing.s22,
+                      AppSpacing.s8,
+                    ),
                     child: SettingsHeader(
                       title: title,
                       trailing: categoryId == 'about'
@@ -561,15 +580,15 @@ class SettingsCategoryScreen extends ConsumerWidget {
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 22.0,
-                        vertical: 4.0,
+                        horizontal: AppSpacing.s22,
+                        vertical: AppSpacing.s4,
                       ),
                       physics: const LooperScrollPhysics(),
                       children: categoryId == 'about'
                           ? [
-                              const SizedBox(height: 20),
+                              const SizedBox(height: AppSpacing.s20),
                               const AboutHeroCard(),
-                              const SizedBox(height: 13),
+                              const SizedBox(height: AppSpacing.s13),
                               const IntrinsicHeight(
                                 child: Row(
                                   children: [
@@ -577,7 +596,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
                                       flex: 176,
                                       child: AboutMaintainersCard(),
                                     ),
-                                    SizedBox(width: 18),
+                                    SizedBox(width: AppSpacing.s18),
                                     Expanded(
                                       flex: 164,
                                       child: AboutStarsCard(),
@@ -586,15 +605,15 @@ class SettingsCategoryScreen extends ConsumerWidget {
                                 ),
                               ),
                               const AboutStarstruckCard(),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: AppSpacing.s14),
                               const AboutSocialsCard(),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: AppSpacing.s14),
                               const AboutKofiCard(),
                               if (ApkInstaller.supported) ...[
-                                const SizedBox(height: 14),
+                                const SizedBox(height: AppSpacing.s14),
                                 const CheckForUpdatesTile(card: true),
                               ],
-                              const SizedBox(height: 14),
+                              const SizedBox(height: AppSpacing.s14),
                               AboutLicensesPrivacyCard(
                                 content: [
                                   ...children.sublist(2),
@@ -611,7 +630,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
                             ]
                           : sections.isNotEmpty
                           ? [
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpacing.s12),
                               ..._groups(sections, collapsed),
                               const SizedBox(height: 120),
                             ]
@@ -641,7 +660,7 @@ List<Widget> _groups(
     if (i > 0)
       Container(
         height: 2,
-        margin: const EdgeInsets.symmetric(vertical: 18),
+        margin: const EdgeInsets.symmetric(vertical: AppSpacing.s18),
         decoration: BoxDecoration(
           color: kSettingsGroupLine,
           borderRadius: BorderRadius.circular(1),
@@ -691,7 +710,7 @@ Widget _cards(List<Widget> tiles) {
     mainAxisSize: MainAxisSize.min,
     children: [
       for (final (i, c) in chunks.indexed) ...[
-        if (i > 0) const SizedBox(height: 10),
+        if (i > 0) const SizedBox(height: AppSpacing.s10),
         c,
       ],
     ],
@@ -763,11 +782,11 @@ class _SectionState extends State<_Section> {
         ),
         AnimatedSize(
           duration: Duration(milliseconds: reduced ? 0 : 260),
-          curve: Curves.easeOutCubic,
+          curve: AppCurves.standard,
           alignment: Alignment.topCenter,
           child: _open
               ? Padding(
-                  padding: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.only(top: AppSpacing.s10),
                   child: _cards(widget.tiles),
                 )
               : const SizedBox(width: double.infinity),
@@ -801,21 +820,28 @@ class _SubGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedSize(
       duration: Duration(milliseconds: Motion.reducedOf(context) ? 0 : 260),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
       alignment: Alignment.topCenter,
       child: !visible
           ? const SizedBox(width: double.infinity)
           // Inset panel inside the parent's card: reads as "belongs to the
           // toggle above" without a rail. Nested ones step in again.
           : Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s12,
+                0,
+                AppSpacing.s12,
+                AppSpacing.s12,
+              ),
               child: SettingsNested(
                 child: Material(
                   color: Colors.white.withValues(alpha: 0.035),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   clipBehavior: Clip.antiAlias,
                   child: ListTileTheme.merge(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
                     minTileHeight: 60,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -861,17 +887,21 @@ Future<void> showSettingsCategorySheet(
     initialChildSize: 0.7,
     minChildSize: 0.4,
     maxChildSize: 0.95,
-    builder: (context, controller) => Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+    builder: (context, controller) => AppBottomSheetContainer(
+      padding: EdgeInsets.zero,
+      height: double.infinity,
+      showDragHandle: false,
       child: Column(
         children: [
-          const SizedBox(height: 15),
+          const SizedBox(height: AppSpacing.s15),
           const SheetDragHandle(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s22,
+              AppSpacing.s14,
+              AppSpacing.s22,
+              AppSpacing.s6,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(

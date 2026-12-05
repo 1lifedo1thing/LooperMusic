@@ -9,6 +9,8 @@ import 'package:looper_player/features/sources/presentation/source_editor.dart';
 import 'package:looper_player/features/sources/presentation/sources_providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
 
@@ -19,9 +21,9 @@ class SourcesScreen extends ConsumerWidget {
     final hasLosslessAbove = SourceRegistry.instance.hasBetterAboveYouTube;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppColors.grey0A,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: AppColors.grey0A,
         title: Text(
           'Sources',
           style: AppFonts.settingsStyle(
@@ -32,10 +34,15 @@ class SourcesScreen extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s32),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
             child: Text(
               'Tried in this order. Drag to reorder.',
               style: AppFonts.settingsStyle(
@@ -59,7 +66,12 @@ class SourcesScreen extends ConsumerWidget {
             },
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s12,
+              AppSpacing.s16,
+              AppSpacing.s20,
+            ),
             child: OutlinedButton.icon(
               icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Add a source'),
@@ -73,7 +85,12 @@ class SourcesScreen extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s4,
+            ),
             child: Text(
               'Lossless streaming',
               style: AppFonts.settingsStyle(
@@ -261,7 +278,7 @@ class _QualityPickerTile extends StatelessWidget {
             ),
       trailing: DropdownButton<SourceQuality>(
         value: value,
-        dropdownColor: const Color(0xFF1A1A1A),
+        dropdownColor: AppColors.grey1A,
         style: AppFonts.settingsStyle(color: Colors.white70),
         underline: const SizedBox.shrink(),
         items: [

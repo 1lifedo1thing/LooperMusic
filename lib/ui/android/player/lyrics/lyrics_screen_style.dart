@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Layout and visual styles for [AndroidLyricsScreen].
 ///
 /// The first two (`classic`, `arc`) are the existing production styles; the
@@ -90,7 +92,7 @@ class LyricsTextSpec {
     weight: FontWeight.w500,
     activeSize: 23,
     height: 1.24,
-    activeColorOverride: Color(0xFFF1D9AE),
+    activeColorOverride: AppColors.sand,
   );
   static const LyricsTextSpec editorial = LyricsTextSpec(
     family: 'Playfair Display',

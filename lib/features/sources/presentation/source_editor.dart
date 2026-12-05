@@ -14,6 +14,8 @@ import 'package:looper_player/features/sources/domain/source_config.dart';
 import 'package:looper_player/features/sources/presentation/sources_providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SourceEditorSheet extends ConsumerStatefulWidget {
   const SourceEditorSheet({super.key, this.existing});
 
@@ -287,9 +289,9 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
         const <AddonOption>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppColors.grey0A,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: AppColors.grey0A,
         title: Text(
           _isEditing ? 'Edit source' : 'Add a source',
           style: AppFonts.settingsStyle(
@@ -312,7 +314,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           if (!_isEditing) ...[
             SegmentedButton<SourceKind>(
@@ -336,14 +338,14 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 _checkUrl();
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
           ],
           if (_kind == SourceKind.addon) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.s12),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Text(
                 'Looper does not provide or check addons. Only add addons you trust and that have the rights to the music they serve.',
@@ -353,7 +355,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
           ],
           TextField(
             controller: _urlCtrl,
@@ -374,7 +376,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             keyboardType: TextInputType.url,
           ),
           if (_kind != SourceKind.addon) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _userCtrl,
               style: const TextStyle(color: Colors.white),
@@ -386,7 +388,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _secretCtrl,
               obscureText: true,
@@ -402,7 +404,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           TextField(
             controller: _labelCtrl,
             style: const TextStyle(color: Colors.white),
@@ -413,12 +415,12 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             ),
           ),
           if (_kind == SourceKind.addon && qualityOptions.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DropdownButtonFormField<String>(
               initialValue: qualityOptions.any((o) => o.value == _pickedQuality)
                   ? _pickedQuality
                   : qualityOptions.first.value,
-              dropdownColor: const Color(0xFF1A1A1A),
+              dropdownColor: AppColors.grey1A,
               style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 labelText: 'Quality',
@@ -432,10 +434,10 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               onChanged: (v) => setState(() => _pickedQuality = v),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           if (_testStatus != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s12),
               child: Text(
                 _testStatus!,
                 style: AppFonts.settingsStyle(
@@ -451,20 +453,20 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                   onPressed: _testing || _saving ? null : _test,
                   child: _testing
                       ? const SizedBox(
-                          width: 16,
+                          width: AppSpacing.s16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text('Test'),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(
-                          width: 16,
+                          width: AppSpacing.s16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )

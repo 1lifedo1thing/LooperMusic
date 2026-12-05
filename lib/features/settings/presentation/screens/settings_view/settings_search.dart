@@ -21,7 +21,7 @@ extension _SettingsSearch on _SettingsViewState {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(LucideIcons.search, size: 48, color: Colors.white24),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               l10n.typeToSearchSettings,
               style: AppFonts.settingsStyle(
@@ -45,7 +45,7 @@ extension _SettingsSearch on _SettingsViewState {
               size: 48,
               color: Colors.white24,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               l10n.noSettingsFoundFor(query),
               style: AppFonts.settingsStyle(
@@ -60,7 +60,10 @@ extension _SettingsSearch on _SettingsViewState {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s12,
+      ),
       physics: const LooperScrollPhysics(),
       itemCount: filteredItems.length,
       itemBuilder: (context, index) {
@@ -68,21 +71,21 @@ extension _SettingsSearch on _SettingsViewState {
         final useBlur = settings.enableDynamicTheming && !settings.disableBlur;
 
         return Container(
-          margin: const EdgeInsets.symmetric(vertical: 6),
+          margin: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
           child: PremiumSection(
             useBlur: useBlur,
             forceNoBlur: true,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             useExpanded: false,
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
                   padding: const EdgeInsets.only(
-                    left: 16.0,
-                    top: 8.0,
-                    bottom: 4.0,
+                    left: AppSpacing.s16,
+                    top: AppSpacing.s8,
+                    bottom: AppSpacing.s4,
                   ),
                   child: Text(
                     item.category.toUpperCase(),
@@ -187,6 +190,13 @@ extension _SettingsSearch on _SettingsViewState {
           category:
               '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
           widget: const AlwaysBlurSheetsTile(),
+        ),
+        SettingsSearchItem(
+          title: l10n.blurIntensityHeaders,
+          subtitle: l10n.blurIntensityHeadersDesc,
+          category:
+              '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
+          widget: const PageHeaderBlurTile(),
         ),
         SettingsSearchItem(
           title: l10n.statusBarBlur,

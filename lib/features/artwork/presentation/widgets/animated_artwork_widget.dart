@@ -10,6 +10,8 @@ import 'package:looper_player/features/artwork/domain/animated_artwork_models.da
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Central host managing reference-counted [VideoPlayerController] instances
 /// per media source (Doc 20 §5.3, fixes bugs A15-A17).
 class MotionArtworkHost {
@@ -48,6 +50,8 @@ class MotionArtworkHost {
         await entry.initFuture;
         if (autoPlay && !entry.controller.value.isPlaying) {
           entry.controller.play();
+        } else if (!autoPlay && entry.controller.value.isPlaying) {
+          entry.controller.pause();
         }
         return entry.controller;
       } catch (_) {
@@ -110,9 +114,9 @@ class MotionArtworkHost {
     scheduleMicrotask(() {
       if (!identical(_active[playFrom], entry) || !entry.ready) return;
       final value = entry.controller.value;
-      if (entry.showing <= 0) {
+      if (entry.showing <= 0 || !shouldPlay) {
         if (value.isPlaying) entry.controller.pause();
-      } else if (shouldPlay && !value.isPlaying) {
+      } else if (!value.isPlaying) {
         entry.controller.play();
       }
     });
@@ -268,7 +272,7 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
     MotionArtworkHost.updateShowing(
       source,
       change,
-      shouldPlay: _tickersOn && _shouldPlay,
+      shouldPlay: _shouldPlay,
     );
   }
 
@@ -553,25 +557,25 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
   Widget build(BuildContext context) {
     _built = true;
     // Follow the music playback & buffering state (Doc 20 §5.3 Bug A15)
-    ref.listen(
-      playbackProvider.select((s) => (s.isPlaying, s.isBuffering)),
-      (prev, next) {
-        if (_controller == null || !_isInitialized) return;
-        final (isPlaying, isBuffering) = next;
-        final wantPlay = widget.autoPlay && _tickersOn && isPlaying && !isBuffering;
-        if (_heldSource != null) {
-          MotionArtworkHost.updateShowing(_heldSource!, 0, shouldPlay: wantPlay);
-        } else if (wantPlay && !_controller!.value.isPlaying) {
-          _controller?.play();
-        } else if (!wantPlay && _controller!.value.isPlaying) {
-          _controller?.pause();
-        }
-        if (wantPlay && _syncTimer != null) {
-          final source = _activeSource;
-          if (source != null) MotionArtworkHost.resyncGate(source)?.reset();
-        }
-      },
-    );
+    ref.listen(playbackProvider.select((s) => (s.isPlaying, s.isBuffering)), (
+      prev,
+      next,
+    ) {
+      if (_controller == null || !_isInitialized) return;
+      final (isPlaying, isBuffering) = next;
+      final wantPlay = widget.autoPlay && isPlaying && !isBuffering;
+      if (_heldSource != null) {
+        MotionArtworkHost.updateShowing(_heldSource!, 0, shouldPlay: wantPlay);
+      } else if (wantPlay && !_controller!.value.isPlaying) {
+        _controller?.play();
+      } else if (!wantPlay && _controller!.value.isPlaying) {
+        _controller?.pause();
+      }
+      if (wantPlay && _tickersOn && _syncTimer != null) {
+        final source = _activeSource;
+        if (source != null) MotionArtworkHost.resyncGate(source)?.reset();
+      }
+    });
 
     // Resync immediately when the user seeks the song.
     ref.listen(playbackProvider.select((s) => s.position), (prev, pos) {
@@ -600,8 +604,8 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
         if (_isInitialized && _controller != null)
           AnimatedOpacity(
             opacity: _hasFirstFrame ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeInOut,
+            duration: AppDurations.medium3,
+            curve: AppCurves.inOut,
             child: LayoutBuilder(
               builder: (context, box) {
                 final size = _controller!.value.size;

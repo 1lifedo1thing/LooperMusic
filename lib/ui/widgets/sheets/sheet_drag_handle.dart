@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/haptics/app_haptics.dart';
 
-const _handleColor = Color(0xFF4D4D4D);
+import 'package:looper_player/core/theme/app_tokens.dart';
+
+const _handleColor = AppColors.grey4D;
 
 /// The sheets' drag handle (Figma Frame 68014): an 85 x 7 tab in #4D4D4D,
 /// nearly square on top and rounded below, 15 below the sheet's top edge
@@ -67,8 +69,8 @@ class _SheetDragHandleState extends State<SheetDragHandle>
       if (_bend.value != 0) {
         _bend.animateTo(
           0,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutBack,
+          duration: AppDurations.short4,
+          curve: AppCurves.overshoot,
         );
       }
     }

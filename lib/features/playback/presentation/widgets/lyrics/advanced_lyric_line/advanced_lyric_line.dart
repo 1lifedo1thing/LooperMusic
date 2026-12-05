@@ -19,6 +19,7 @@ import '../../../../domain/lyric_models.dart';
 import '../../../screens/lyrics_view.dart';
 import '../../../../../settings/presentation/providers/settings_notifier.dart';
 import 'word_synced_lyric_text.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'pulsing_instrumental_icon.dart';
 
 /// The current artwork's raw primary color, extracted once per song.
@@ -285,7 +286,7 @@ class AdvancedLyricLine extends ConsumerWidget {
 
     // Unified animation duration and easeInOutCubic curve for a buttery-smooth transition
     final animDuration = const Duration(milliseconds: 400);
-    final curve = Curves.easeInOutCubic;
+    final curve = AppCurves.inOutCubic;
 
     // Watch the search query for highlighting
     final searchQuery = ref.watch(lyricsSearchQueryProvider).toLowerCase();
@@ -353,7 +354,7 @@ class AdvancedLyricLine extends ConsumerWidget {
       styledChild = Transform.scale(scale: 0.84, child: styledChild);
     } else if (screenStyle == LyricsScreenStyle.editorial && lit) {
       styledChild = Container(
-        padding: const EdgeInsets.only(left: 12),
+        padding: const EdgeInsets.only(left: AppSpacing.s12),
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: activeColor, width: 2)),
         ),
@@ -361,10 +362,13 @@ class AdvancedLyricLine extends ConsumerWidget {
       );
     } else if (screenStyle == LyricsScreenStyle.m3 && lit) {
       styledChild = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s14,
+        ),
         decoration: BoxDecoration(
           color: activeColor.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.xxxl),
         ),
         child: styledChild,
       );
@@ -398,7 +402,10 @@ class AdvancedLyricLine extends ConsumerWidget {
         children: [
           Container(
             height: 1,
-            margin: const EdgeInsets.only(top: 14, bottom: 14),
+            margin: const EdgeInsets.only(
+              top: AppSpacing.s14,
+              bottom: AppSpacing.s14,
+            ),
             color: Colors.white.withValues(alpha: 0.10),
           ),
           styledChild,
@@ -414,7 +421,7 @@ class AdvancedLyricLine extends ConsumerWidget {
         // The same height whether active or not: the list's follow motion
         // measures where a line rests, so a line must not resize under it.
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 8 * fontScale),
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.s8 * fontScale),
           child: _selectionHighlight(child: styledChild),
         ),
       ),
@@ -432,17 +439,17 @@ class AdvancedLyricLine extends ConsumerWidget {
   /// of the active share-card selection.
   Widget _selectionHighlight({required Widget child}) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
+      duration: AppDurations.short4,
+      curve: AppCurves.easeOut,
       padding: EdgeInsets.symmetric(
-        horizontal: isSelected ? 10 * fontScale : 0,
-        vertical: 2 * fontScale,
+        horizontal: isSelected ? AppSpacing.s10 * fontScale : 0,
+        vertical: AppSpacing.s2 * fontScale,
       ),
       decoration: BoxDecoration(
         color: isSelected
             ? Colors.white.withValues(alpha: 0.08)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: child,
     );
@@ -482,8 +489,8 @@ class AdvancedLyricLine extends ConsumerWidget {
       final lit = isActive || held;
       return TweenAnimationBuilder<double>(
         tween: Tween(end: lit ? 1.0 : 0.0),
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOutCubic,
+        duration: AppDurations.medium4,
+        curve: AppCurves.inOutCubic,
         builder: (context, emphasis, _) => !lit && emphasis <= 0
             ? _inactiveText(
                 text,

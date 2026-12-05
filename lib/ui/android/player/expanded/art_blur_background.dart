@@ -80,7 +80,7 @@ class ArtBlurBackground extends ConsumerWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: Color(0xFF08080A)),
+        const ColoredBox(color: AppColors.grey08),
         _FigmaBackground(song: song),
         TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: c.glow),

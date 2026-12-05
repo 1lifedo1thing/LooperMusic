@@ -5,6 +5,7 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/ui/android/shell/bar_styles.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/settings/presentation/screens/account_view.dart'
     show headerProfilePhoto;
 
@@ -45,7 +46,12 @@ class LargeTabHeader extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 20, 16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s24,
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s16,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -86,7 +92,7 @@ class LargeTabHeader extends ConsumerWidget {
               tooltip: MaterialLocalizations.of(context).searchFieldLabel,
               onTap: () => go(NavItem.search),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
           ],
           RoundIconButton(
             icon: Icons.person_rounded,
@@ -197,7 +203,7 @@ class _TabHeaderFadeState extends ConsumerState<TabHeaderFade> {
               valueListenable: _scrolled,
               builder: (context, scrolled, child) => AnimatedOpacity(
                 opacity: scrolled ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
+                duration: AppDurations.short4,
                 child: child,
               ),
               child: DecoratedBox(

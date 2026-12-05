@@ -16,6 +16,8 @@ import '../settings_dialogs.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class AddFolderTile extends ConsumerWidget {
   const AddFolderTile({super.key});
 
@@ -72,16 +74,14 @@ class ExcludedFoldersTile extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1F1F1F),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: AppColors.grey1F,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (sheetContext) => Consumer(
         builder: (sheetContext, ref, _) {
           final excluded = ref.watch(excludedFoldersProvider);
           return SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,15 +94,17 @@ class ExcludedFoldersTile extends ConsumerWidget {
                       fontSize: 16,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     context.l10n.excludedFoldersDesc,
                     style: _tileSubtitleStyle(),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   if (excluded.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.s16,
+                      ),
                       child: Text(
                         context.l10n.noExcludedFoldersYet,
                         style: _tileSubtitleStyle(),
@@ -137,7 +139,7 @@ class ExcludedFoldersTile extends ConsumerWidget {
                         },
                       ),
                     ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   TextButton.icon(
                     onPressed: () async {
                       final path = await FolderPickerHelper.pickFolderPathOnly(

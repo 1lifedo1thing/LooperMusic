@@ -534,9 +534,9 @@ class BackgroundThumbPicker extends StatelessWidget
         height: 140,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: 21),
+          padding: const EdgeInsets.only(left: AppSpacing.s21),
           itemCount: labels.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 22),
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s22),
           itemBuilder: (context, i) => Semantics(
             button: true,
             selected: i == current,
@@ -564,11 +564,11 @@ class BackgroundThumbPicker extends StatelessWidget
                           top: 64,
                           child: AnimatedScale(
                             scale: i == current ? 1 : 0.6,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutBack,
+                            duration: AppDurations.short4,
+                            curve: AppCurves.overshoot,
                             child: AnimatedOpacity(
                               opacity: i == current ? 1 : 0,
-                              duration: const Duration(milliseconds: 180),
+                              duration: AppDurations.short4,
                               child: Container(
                                 width: 26,
                                 height: 26,
@@ -579,7 +579,7 @@ class BackgroundThumbPicker extends StatelessWidget
                                 child: const Icon(
                                   Icons.check_rounded,
                                   size: 18,
-                                  color: Color(0xFF181819),
+                                  color: AppColors.grey18,
                                 ),
                               ),
                             ),
@@ -609,23 +609,23 @@ class _BackgroundThumbPainter extends CustomPainter {
     // Figma "Now Playing setting" fills, over the #181819 card.
     final bg = switch (kind) {
       0 => Colors.black,
-      1 => Color.alphaBlend(const Color(0x14EAA7FF), const Color(0xFF181819)),
-      _ => Color.alphaBlend(const Color(0x4D973BB3), const Color(0xFF181819)),
+      1 => Color.alphaBlend(const Color(0x14EAA7FF), AppColors.grey18),
+      _ => Color.alphaBlend(AppColors.purple30, AppColors.grey18),
     };
     canvas.drawRRect(
       RRect.fromRectAndCorners(
         Offset.zero & size,
-        topLeft: const Radius.circular(20),
-        topRight: const Radius.circular(20),
+        topLeft: const Radius.circular(AppRadius.xxl),
+        topRight: const Radius.circular(AppRadius.xxl),
       ),
       Paint()..color = bg,
     );
     final bar = Paint()
-      ..color = kind == 0 ? const Color(0xFF383838) : const Color(0x4D616161);
+      ..color = kind == 0 ? AppColors.grey38 : AppColors.grey61a30;
     void r(double x, double y, double w, double h, Paint p) => canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(x, y, w, h),
-        const Radius.circular(2),
+        const Radius.circular(AppRadius.xxs),
       ),
       p,
     );
@@ -642,7 +642,7 @@ class _BackgroundThumbPainter extends CustomPainter {
                 end: Alignment.bottomRight,
                 colors: [Color(0xFF77489E), Color(0xFFAA33BF)],
               ).createShader(art))
-          : (Paint()..color = const Color(0xFF383838)),
+          : (Paint()..color = AppColors.grey38),
     );
     r(10, 98, 64, 6, bar);
     r(10, 108, 28, 4, bar);
@@ -682,9 +682,9 @@ class PlayerLyricLineTransitionTile extends ConsumerWidget
         height: 64,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: 20),
+          padding: const EdgeInsets.only(left: AppSpacing.s20),
           itemCount: options.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 11),
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s11),
           itemBuilder: (context, i) {
             final (value, label) = options[i];
             return Semantics(
@@ -809,8 +809,8 @@ class _PlayerStylesCard extends StatelessWidget {
       bottomPadding: 0,
       onTitleTap: () => Navigator.of(context, rootNavigator: true).push(
         PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 320),
-          reverseTransitionDuration: const Duration(milliseconds: 240),
+          transitionDuration: AppDurations.medium2,
+          reverseTransitionDuration: AppDurations.medium1,
           pageBuilder: (_, _, _) => const PlayerStylePickerScreen(),
           transitionsBuilder: (_, a, _, child) =>
               FadeTransition(opacity: a, child: child),
@@ -820,10 +820,10 @@ class _PlayerStylesCard extends StatelessWidget {
         height: 162,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: 21),
+          padding: const EdgeInsets.only(left: AppSpacing.s21),
           clipBehavior: Clip.none,
           itemCount: options.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 22),
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s22),
           itemBuilder: (context, i) => SizedBox(
             width: 99,
             child: OverflowBox(
@@ -861,7 +861,7 @@ class _StyleThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.vertical(top: Radius.circular(20));
+    const radius = AppRadius.sheetTop;
     return Semantics(
       button: true,
       selected: selected,
@@ -871,10 +871,10 @@ class _StyleThumb extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 67.25 / 107,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.short4,
+            curve: AppCurves.standard,
             decoration: const BoxDecoration(
-              color: Color(0xFF262626),
+              color: AppColors.grey26,
               borderRadius: radius,
             ),
             // Sketches reach into the 20 px corners.
@@ -886,11 +886,11 @@ class _StyleThumb extends StatelessWidget {
                 Center(
                   child: AnimatedScale(
                     scale: selected ? 1 : 0.6,
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutBack,
+                    duration: AppDurations.short4,
+                    curve: AppCurves.overshoot,
                     child: AnimatedOpacity(
                       opacity: selected ? 1 : 0,
-                      duration: const Duration(milliseconds: 180),
+                      duration: AppDurations.short4,
                       child: Container(
                         width: 26,
                         height: 26,
@@ -901,7 +901,7 @@ class _StyleThumb extends StatelessWidget {
                         child: const Icon(
                           Icons.check_rounded,
                           size: 18,
-                          color: Color(0xFF181819),
+                          color: AppColors.grey18,
                         ),
                       ),
                     ),
@@ -940,7 +940,7 @@ class _StyleThumbPainter extends CustomPainter {
   final int index;
 
   static const _w = 67.25;
-  static const _fill = Color(0x4D616161);
+  static const _fill = AppColors.grey61a30;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1041,9 +1041,15 @@ class _StyleThumbPainter extends CustomPainter {
       case 1: // Arc: cover rounding into the arc seek bar under it.
         final art = Path()
           ..moveTo(3.68, 7)
-          ..arcToPoint(const Offset(6.68, 4), radius: const Radius.circular(3))
+          ..arcToPoint(
+            const Offset(6.68, 4),
+            radius: const Radius.circular(AppRadius.xxs),
+          )
           ..lineTo(60.57, 4)
-          ..arcToPoint(const Offset(63.57, 7), radius: const Radius.circular(3))
+          ..arcToPoint(
+            const Offset(63.57, 7),
+            radius: const Radius.circular(AppRadius.xxs),
+          )
           ..lineTo(63.57, 20.06)
           ..arcToPoint(
             const Offset(3.68, 20.06),
@@ -1065,7 +1071,7 @@ class _StyleThumbPainter extends CustomPainter {
             ..shader = const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x55737373), Color(0x00737373)],
+              colors: [Color(0x55737373), AppColors.grey73Clear],
             ).createShader(const Rect.fromLTWH(0, 0, 67.25, 58)),
         );
         studioDeck();
@@ -1090,7 +1096,7 @@ class _StyleThumbPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             const Rect.fromLTWH(0, 0, 50, 56),
-            bottomRight: const Radius.circular(14),
+            bottomRight: const Radius.circular(AppRadius.xl),
           ),
           p,
         );
@@ -1103,7 +1109,7 @@ class _StyleThumbPainter extends CustomPainter {
             ..shader = const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x4D737373), Color(0x00737373)],
+              colors: [Color(0x4D737373), AppColors.grey73Clear],
             ).createShader(const Rect.fromLTWH(0, 0, 67.25, 60)),
         );
         sided(seekY: 90);
@@ -1129,8 +1135,8 @@ class _StyleThumbPainter extends CustomPainter {
             const Rect.fromLTWH(8, 89, 13, 11),
             topLeft: const Radius.circular(5.5),
             bottomLeft: const Radius.circular(5.5),
-            topRight: const Radius.circular(2),
-            bottomRight: const Radius.circular(2),
+            topRight: const Radius.circular(AppRadius.xxs),
+            bottomRight: const Radius.circular(AppRadius.xxs),
           ),
           p,
         );
@@ -1138,8 +1144,8 @@ class _StyleThumbPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             const Rect.fromLTWH(46, 89, 13, 11),
-            topLeft: const Radius.circular(2),
-            bottomLeft: const Radius.circular(2),
+            topLeft: const Radius.circular(AppRadius.xxs),
+            bottomLeft: const Radius.circular(AppRadius.xxs),
             topRight: const Radius.circular(5.5),
             bottomRight: const Radius.circular(5.5),
           ),

@@ -74,6 +74,8 @@ extension SettingsVisibility on AppSettings {
 
   bool get showStatusBarBlurSlider => statusBarBlur;
 
+  bool get showHeaderBlurSlider => pageHeaderBlur;
+
   bool get showTabDarkness => enableDynamicTheming || keepBackgroundGradient;
 
   // Only the Classic blur (and Classic's ambient glow) reads the slider.

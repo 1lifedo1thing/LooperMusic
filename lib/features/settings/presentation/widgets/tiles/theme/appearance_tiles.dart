@@ -66,18 +66,18 @@ class _AppBackgroundThumbPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const card = Color(0xFF181819);
+    const card = AppColors.grey18;
     final frame = RRect.fromRectAndCorners(
       Offset.zero & size,
-      topLeft: const Radius.circular(20),
-      topRight: const Radius.circular(20),
+      topLeft: const Radius.circular(AppRadius.xxl),
+      topRight: const Radius.circular(AppRadius.xxl),
     );
     final bg = Paint();
     switch (mode) {
       case AppBackgroundMode.pureBlack:
         bg.color = Colors.black;
       case AppBackgroundMode.dark:
-        bg.color = const Color(0xFF262626);
+        bg.color = AppColors.grey26;
       case AppBackgroundMode.blur:
         bg.color = Color.alphaBlend(const Color(0x1AB33A3A), card);
       case AppBackgroundMode.gradient:
@@ -93,12 +93,12 @@ class _AppBackgroundThumbPainter extends CustomPainter {
     canvas.drawRRect(frame, bg);
     final bar = Paint()
       ..color = mode == AppBackgroundMode.pureBlack
-          ? const Color(0xFF383838)
-          : const Color(0x4D616161);
+          ? AppColors.grey38
+          : AppColors.grey61a30;
     void r(double x, double y, double w, double h, Paint p) => canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(x, y, w, h),
-        const Radius.circular(2),
+        const Radius.circular(AppRadius.xxs),
       ),
       p,
     );
@@ -378,9 +378,9 @@ class _SkeletonStylePickerCard extends StatelessWidget {
         height: 47,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: 20),
+          padding: const EdgeInsets.only(left: AppSpacing.s20),
           itemCount: count,
-          separatorBuilder: (_, _) => const SizedBox(width: 11),
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s11),
           itemBuilder: (context, i) => Semantics(
             button: true,
             selected: selectedAt(i),
@@ -487,7 +487,7 @@ class _AppIconTileState extends State<AppIconTile> {
     const duration = Duration(milliseconds: 220);
     return Material(
       color: kSettingsSubCard,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -499,13 +499,18 @@ class _AppIconTileState extends State<AppIconTile> {
             label: '${l10n.appIcon}, ${_label(l10n, _current)}',
             excludeSemantics: true,
             child: InkWell(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               onTap: () {
                 AppHaptics.selection();
                 setState(() => _open = !_open);
               },
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 13, 13, 13),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s22,
+                  AppSpacing.s13,
+                  AppSpacing.s13,
+                  AppSpacing.s13,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -523,20 +528,25 @@ class _AppIconTileState extends State<AppIconTile> {
                     // The current icon and a chevron, in a chip.
                     Container(
                       height: 42,
-                      padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s8,
+                        AppSpacing.s6,
+                        AppSpacing.s10,
+                        AppSpacing.s6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.ml),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _icon(_current, 30, 6),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: AppSpacing.s10),
                           AnimatedRotation(
                             turns: _open ? 0.5 : 0,
                             duration: duration,
-                            curve: Curves.easeOutCubic,
+                            curve: AppCurves.standard,
                             child: const Icon(
                               LucideIcons.chevronDown,
                               color: Colors.white,
@@ -553,7 +563,7 @@ class _AppIconTileState extends State<AppIconTile> {
           ),
           AnimatedSize(
             duration: duration,
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             alignment: Alignment.topCenter,
             child: !_open
                 ? const SizedBox(width: double.infinity)
@@ -562,18 +572,22 @@ class _AppIconTileState extends State<AppIconTile> {
                     children: [
                       Container(
                         height: 1,
-                        margin: const EdgeInsets.symmetric(horizontal: 13),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s13,
+                        ),
                         color: Colors.white.withValues(alpha: 0.04),
                       ),
-                      const SizedBox(height: 17),
+                      const SizedBox(height: AppSpacing.s17),
                       for (final (r, row) in _rows.indexed) ...[
-                        if (r > 0) const SizedBox(height: 14),
+                        if (r > 0) const SizedBox(height: AppSpacing.s14),
                         SizedBox(
                           height: 50,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             physics: const LooperScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s22,
+                            ),
                             itemCount: row.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(width: 16.5),
@@ -658,6 +672,29 @@ class StatusBarBlurTile extends ConsumerWidget {
       value: settings.statusBarBlur,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateStatusBarBlur(value);
+      },
+    );
+  }
+}
+
+/// The blur behind scrolled page headers; its intensity slider sits under it.
+class PageHeaderBlurTile extends ConsumerWidget {
+  const PageHeaderBlurTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(settingsProvider.select((s) => s.pageHeaderBlur));
+    final l10n = AppLocalizations.of(context)!;
+    return SettingsSwitchTile(
+      secondary: const Icon(LucideIcons.layoutTemplate),
+      title: Text(l10n.blurIntensityHeaders, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.blurIntensityHeadersDesc, style: _tileSubtitleStyle()),
+      ),
+      value: value,
+      onChanged: (value) {
+        ref.read(settingsProvider.notifier).updatePageHeaderBlur(value);
       },
     );
   }
@@ -766,23 +803,23 @@ class AccentColorTile extends ConsumerWidget {
                 .read(settingsProvider.notifier)
                 .updateAccentColor(AppDefaults.accentColor),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           ColorCircle(
-            color: const Color(0xFF41C25E),
+            color: AppColors.green,
             isSelected: settings.accentColor == 0xFF41C25E,
             onTap: () => ref
                 .read(settingsProvider.notifier)
                 .updateAccentColor(0xFF41C25E),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           ColorCircle(
-            color: const Color(0xFFF7EAA6),
+            color: AppColors.goldPale,
             isSelected: settings.accentColor == 0xFFF7EAA6,
             onTap: () => ref
                 .read(settingsProvider.notifier)
                 .updateAccentColor(0xFFF7EAA6),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           ColorCircle(
             color: Colors.blueAccent,
             isSelected: settings.accentColor == Colors.blueAccent.value,

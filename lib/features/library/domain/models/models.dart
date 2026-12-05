@@ -256,6 +256,13 @@ class AppSettings {
   // The fading blur under Home's pinned status-bar header; on its own toggle,
   // independent of the sheet blur settings.
   bool statusBarBlur = AppDefaults.statusBarBlur;
+  // The blur behind scrolled page headers, on its own toggle. Null (never
+  // set): follows the sheet blur, as it did before it had one.
+  bool? pageHeaderBlurPref;
+  @ignore
+  bool get pageHeaderBlur =>
+      pageHeaderBlurPref ??
+      (enableDynamicTheming ? !disableBlur : alwaysBlurSheets);
   // The Dynamic Theming art background on the player screen only, without
   // the app-wide accent/gradient changes.
   bool playerDynamicBackground = AppDefaults.playerDynamicBackground;

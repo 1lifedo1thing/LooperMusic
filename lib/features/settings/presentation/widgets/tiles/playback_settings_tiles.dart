@@ -17,6 +17,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class LanguageTile extends ConsumerWidget {
   const LanguageTile({super.key});
 
@@ -28,7 +30,7 @@ class LanguageTile extends ConsumerWidget {
       title: Text(l10n.language, style: _tileTitleStyle()),
       trailing: SettingsDropdown<String>(
         value: settings.language,
-        dropdownColor: const Color(0xFF1A1A1A),
+        dropdownColor: AppColors.grey1A,
         underline: const SizedBox(),
         items: [
           DropdownMenuItem(
@@ -188,7 +190,7 @@ class HapticFeedbackTile extends ConsumerWidget
 
     return Material(
       color: kSettingsSubCard,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -198,10 +200,15 @@ class HapticFeedbackTile extends ConsumerWidget
             toggled: on,
             label: l10n.hapticFeedback,
             child: InkWell(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               onTap: toggle,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 22, 18),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s20,
+                  AppSpacing.s22,
+                  AppSpacing.s18,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -224,8 +231,8 @@ class HapticFeedbackTile extends ConsumerWidget
           ),
           // Strength, only while haptics are on.
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.short4,
+            curve: AppCurves.standard,
             alignment: Alignment.topCenter,
             child: on
                 ? _HapticStrengthBar(value: settings.hapticStrength.clamp(0, 2))
@@ -247,17 +254,17 @@ class _CardSwitch extends StatelessWidget {
     const duration = Duration(milliseconds: 200);
     return AnimatedContainer(
       duration: duration,
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
       width: 46,
       height: 28,
-      padding: const EdgeInsets.all(5),
+      padding: const EdgeInsets.all(AppSpacing.s5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: on ? 0.5 : 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: AnimatedAlign(
         duration: duration,
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
         child: AnimatedContainer(
           duration: duration,
@@ -303,7 +310,7 @@ class _HapticStrengthBar extends ConsumerWidget {
       children: [
         Container(
           height: 1,
-          margin: const EdgeInsets.symmetric(horizontal: 20),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
           color: Colors.white.withValues(alpha: 0.02),
         ),
         Semantics(
@@ -323,7 +330,12 @@ class _HapticStrengthBar extends ConsumerWidget {
                     .updateHapticStrength(value - 1)
               : null,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 19, 18),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              0,
+              AppSpacing.s19,
+              AppSpacing.s18,
+            ),
             child: LayoutBuilder(
               builder: (context, box) {
                 final double w = box.maxWidth;
@@ -334,7 +346,7 @@ class _HapticStrengthBar extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 23),
+                      const SizedBox(height: AppSpacing.s23),
                       Stack(
                         children: [
                           Container(
@@ -345,8 +357,8 @@ class _HapticStrengthBar extends ConsumerWidget {
                             ),
                           ),
                           AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
+                            duration: AppDurations.short4,
+                            curve: AppCurves.standard,
                             height: 5,
                             // Low still shows a dot.
                             width: math.max(5, w * value / 2),
@@ -357,7 +369,7 @@ class _HapticStrengthBar extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.s12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -465,11 +477,11 @@ class EqualizerTile extends ConsumerWidget {
           Text(
             settings.equalizerEnabled ? l10n.on : l10n.off,
             style: AppFonts.settingsStyle(
-              color: const Color(0xFF808080),
+              color: AppColors.grey80,
               fontSize: 16,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           const Icon(LucideIcons.chevronRight, color: Colors.white, size: 20),
         ],
       ),

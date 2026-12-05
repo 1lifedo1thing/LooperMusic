@@ -10,6 +10,8 @@ import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// 03 · Floating Capsule navbar: dark `#0A0A0A` pill with `#1F1F1F` active
 /// tab pill that expands its flex (2.2 vs 1) to reveal the label.
 class CapsuleNavbar extends ConsumerWidget {
@@ -55,7 +57,7 @@ class CapsuleNavbar extends ConsumerWidget {
       child: Container(
         height: capsuleH,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(AppRadius.x4l),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.80),
@@ -65,17 +67,15 @@ class CapsuleNavbar extends ConsumerWidget {
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(AppRadius.x4l),
           child: BackdropFilter(
             enabled: useBlur,
             filter: ImageFilter.blur(sigmaX: blurAmount, sigmaY: blurAmount),
             child: Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(AppSpacing.s6),
               decoration: BoxDecoration(
-                color: useBlur
-                    ? const Color(0x990A0A0A)
-                    : const Color(0xFF0A0A0A),
-                borderRadius: BorderRadius.circular(30),
+                color: useBlur ? const Color(0x990A0A0A) : AppColors.grey0A,
+                borderRadius: BorderRadius.circular(AppRadius.x4l),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.07),
                   width: 1,
@@ -84,7 +84,7 @@ class CapsuleNavbar extends ConsumerWidget {
               child: Row(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 4),
+                    if (i > 0) const SizedBox(width: AppSpacing.s4),
                     _CapsuleTab(
                       iconPath: items[i].$1,
                       label: items[i].$2,
@@ -134,12 +134,12 @@ class _CapsuleTab extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.medium1,
+            curve: AppCurves.standard,
             height: height,
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFF1F1F1F) : Colors.transparent,
-              borderRadius: BorderRadius.circular(24),
+              color: selected ? AppColors.grey1F : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.xxxl),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -151,11 +151,11 @@ class _CapsuleTab extends StatelessWidget {
                   colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
                 ),
                 AnimatedSize(
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOutCubic,
+                  duration: AppDurations.medium3,
+                  curve: AppCurves.standard,
                   child: selected
                       ? Padding(
-                          padding: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.only(left: AppSpacing.s8),
                           child: Text(
                             label,
                             maxLines: 1,

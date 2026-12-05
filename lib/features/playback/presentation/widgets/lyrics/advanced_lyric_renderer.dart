@@ -28,6 +28,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class AdvancedLyricRenderer extends ConsumerStatefulWidget {
   final List<LyricLine> lines;
   final LyricsSyncMode mode;
@@ -646,7 +648,9 @@ class _AdvancedLyricRendererState extends ConsumerState<AdvancedLyricRenderer>
                       children: [
                         for (final idx in indices)
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 7),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.s7,
+                            ),
                             child: AdvancedLyricLine(
                               line: widget.lines[idx],
                               mode: widget.mode,
@@ -722,7 +726,10 @@ class _AdvancedLyricRendererState extends ConsumerState<AdvancedLyricRenderer>
                   }
 
                   return Padding(
-                    padding: const EdgeInsets.only(top: 24.0, bottom: 48.0),
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.s24,
+                      bottom: 48.0,
+                    ),
                     child: Opacity(
                       opacity: 0.35,
                       child: Row(
@@ -733,7 +740,7 @@ class _AdvancedLyricRendererState extends ConsumerState<AdvancedLyricRenderer>
                             size: 10.s,
                             color: Colors.white,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppSpacing.s6),
                           Text(
                             context.l10n.lyricsProvidedBy(displaySource),
                             style: AppFonts.jostStyle(
@@ -756,7 +763,7 @@ class _AdvancedLyricRendererState extends ConsumerState<AdvancedLyricRenderer>
                 final key = _lineKeys.putIfAbsent(index, () => GlobalKey());
 
                 final Widget row = Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s7),
                   child: LyricsFollowOffset(
                     motion: _followMotion,
                     index: index,
@@ -816,7 +823,7 @@ class _AdvancedLyricRendererState extends ConsumerState<AdvancedLyricRenderer>
                   duration: Duration(
                     milliseconds: Motion.reducedOf(context) ? 0 : 380,
                   ),
-                  curve: Curves.easeOutCubic,
+                  curve: AppCurves.standard,
                   alignment: Alignment.topCenter,
                   // The icon pops in while the row opens; don't cut its glow.
                   clipBehavior: Clip.none,

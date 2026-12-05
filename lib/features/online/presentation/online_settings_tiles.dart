@@ -27,6 +27,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/folder_picker_helper.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 TextStyle _title() =>
     AppFonts.settingsStyle(color: Colors.white, fontWeight: FontWeight.w500);
 TextStyle _sub() => AppFonts.settingsStyle(color: Colors.white54, fontSize: 12);
@@ -188,7 +190,12 @@ class _EnabledTile extends ConsumerWidget {
         ),
         if (settings.enabled && isGuest)
           Padding(
-            padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              72,
+              0,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
             child: Text(
               l10n.onlineGuestPrivacyNote,
               style: AppFonts.settingsStyle(
@@ -209,11 +216,14 @@ class _EnabledTile extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s24,
+          AppSpacing.s24,
+          AppSpacing.s24,
+          AppSpacing.s32,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +231,7 @@ class _EnabledTile extends ConsumerWidget {
             Row(
               children: [
                 const Icon(LucideIcons.cloud, color: Colors.white, size: 24),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Text(
                   l10n.onlineDisclaimerTitle,
                   style: AppFonts.settingsStyle(
@@ -232,7 +242,7 @@ class _EnabledTile extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               l10n.onlineDisclaimerBody,
               style: AppFonts.settingsStyle(
@@ -241,7 +251,7 @@ class _EnabledTile extends ConsumerWidget {
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.s24),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -252,7 +262,7 @@ class _EnabledTile extends ConsumerWidget {
                     style: AppFonts.settingsStyle(color: Colors.white60),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 FilledButton(
                   onPressed: () {
                     Navigator.of(ctx).pop();
@@ -335,9 +345,7 @@ class ContentRegionTile extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (ctx) => _RegionPickerSheet(
         autoCountry: autoCountry,
         selectedRegion: currentRegion,
@@ -396,12 +404,17 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
       builder: (context, scrollController) => Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 15, 20, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s15,
+              AppSpacing.s20,
+              AppSpacing.s12,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SheetDragHandle(),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(
                   l10n.onlineContentRegion,
                   style: AppFonts.settingsStyle(
@@ -410,7 +423,7 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
                   l10n.onlineContentRegionDesc,
                   style: AppFonts.settingsStyle(
@@ -418,7 +431,7 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 TextField(
                   controller: _searchController,
                   onChanged: (v) => setState(() => _filter = v.trim()),
@@ -434,11 +447,11 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.06),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
+                      horizontal: AppSpacing.s16,
+                      vertical: AppSpacing.s10,
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -1085,7 +1098,7 @@ class _SourceCacheLimitTile extends ConsumerWidget {
         value: _limits.contains(settings.sourceCacheLimitMB)
             ? settings.sourceCacheLimitMB
             : 2048,
-        dropdownColor: const Color(0xFF1A1A1A),
+        dropdownColor: AppColors.grey1A,
         style: AppFonts.settingsStyle(color: Colors.white70),
         underline: const SizedBox.shrink(),
         items: [

@@ -25,6 +25,7 @@ import 'package:looper_player/ui/android/tabs/library/categories/category_detail
     show CategorySearch;
 
 import 'package:looper_player/features/library/presentation/providers/library/paged_songs_notifier.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 export 'package:looper_player/features/library/presentation/providers/library/paged_songs_notifier.dart';
 
 class FavoritesView extends StatelessWidget {
@@ -97,7 +98,12 @@ class _PagedSongsView extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s12,
+                AppSpacing.s20,
+                AppSpacing.s12,
+              ),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -113,7 +119,7 @@ class _PagedSongsView extends ConsumerWidget {
                         accent: accent,
                         onTap: () => notifier.setSource(source),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                     ],
                   ],
                 ),
@@ -148,7 +154,7 @@ class _PageBar extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -157,12 +163,12 @@ class _PageBar extends StatelessWidget {
             tooltip: 'Previous page',
             onPressed: page > 0 ? () => go(page - 1) : null,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Text(
             'Page ${page + 1} of $pageCount',
             style: AppFonts.jostStyle(color: Colors.white70, fontSize: 13),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           IconButton(
             icon: const Icon(LucideIcons.chevronRight, size: 20),
             tooltip: 'Next page',
@@ -273,7 +279,12 @@ class DownloadsView extends ConsumerWidget {
         final activeSection = activeDownloads.isEmpty
             ? null
             : Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s12,
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -305,10 +316,10 @@ class DownloadsView extends ConsumerWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpacing.s8),
                     for (final item in activeDownloads) ...[
                       _DownloadProgressTile(item: item),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.s8),
                     ],
                   ],
                 ),
@@ -383,10 +394,10 @@ class _DownloadProgressTile extends ConsumerWidget {
         : 'Failed';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
@@ -400,7 +411,7 @@ class _DownloadProgressTile extends ConsumerWidget {
                 round: false,
                 icon: LucideIcons.music,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,7 +426,7 @@ class _DownloadProgressTile extends ConsumerWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       item.song.artist ?? 'Unknown Artist',
                       maxLines: 1,
@@ -438,7 +449,7 @@ class _DownloadProgressTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 statusText,
                 style: AppFonts.jostStyle(
@@ -451,7 +462,7 @@ class _DownloadProgressTile extends ConsumerWidget {
                       : Colors.white54,
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               IconButton(
                 icon: const Icon(LucideIcons.x, size: 16),
                 color: Colors.white38,
@@ -466,9 +477,9 @@ class _DownloadProgressTile extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             child: LinearProgressIndicator(
               value: isDownloading
                   ? item.progress

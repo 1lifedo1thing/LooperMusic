@@ -111,7 +111,7 @@ class _FontFamilyTile extends StatelessWidget {
         value: availableFonts.contains(family)
             ? family
             : AppFonts.stackSansText,
-        dropdownColor: const Color(0xFF1A1A1A),
+        dropdownColor: AppColors.grey1A,
         underline: const SizedBox(),
         items: availableFonts.map((font) {
           return DropdownMenuItem<String>(
@@ -165,7 +165,10 @@ class _FontWeightTile extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s8,
+          ),
           child: SizedBox(
             height: 42,
             child: ListView.builder(
@@ -181,14 +184,16 @@ class _FontWeightTile extends StatelessWidget {
                     onDelta((w - baseWeight) ~/ 100);
                   },
                   child: Container(
-                    margin: const EdgeInsets.only(right: 8.0),
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    margin: const EdgeInsets.only(right: AppSpacing.s8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isSelected
                           ? accentColor
                           : Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
                       border: Border.all(
                         color: isSelected
                             ? Colors.transparent

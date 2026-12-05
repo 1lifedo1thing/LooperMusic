@@ -23,6 +23,7 @@ import '../../features/library/presentation/providers/library/library_notifier.d
 import '../../features/playback/presentation/providers/playback/playback_notifier.dart';
 import '../../features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'welcome_screen.g.dart';
 
 @Riverpod(keepAlive: true)
@@ -86,12 +87,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
   // "Start listening": the page eases toward you and fades into the dark.
   late final _exit = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 380),
+    duration: AppDurations.medium4,
   );
-  late final _exitCurve = CurvedAnimation(
-    parent: _exit,
-    curve: Curves.easeInCubic,
-  );
+  late final _exitCurve = CurvedAnimation(parent: _exit, curve: AppCurves.exit);
   late final _exitFade = Tween(begin: 1.0, end: 0.0).animate(_exitCurve);
   late final _exitZoom = Tween(begin: 1.0, end: 1.04).animate(_exitCurve);
   bool _leaving = false;
@@ -417,7 +415,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     Widget link(String title, String desc, Widget icon, String url) => SetupRow(
       title: title,
       description: desc,
-      trailing: SizedBox(width: 24, child: Center(child: icon)),
+      trailing: SizedBox(
+        width: AppSpacing.s24,
+        child: Center(child: icon),
+      ),
       onTap: () => _open(url),
     );
     return SetupPage(
@@ -443,10 +444,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
               l10n.setupUpi,
               l10n.setupUpiDesc,
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s3,
+                  vertical: 1,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(AppRadius.xxs),
                 ),
                 child: const Text(
                   'UPI',
@@ -485,12 +489,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         const Center(child: SetupDoneBadge()),
         const Spacer(flex: 4),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
           child: Text(l10n.setupDoneTitle, style: setupTitleStyle()),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
           child: Text(l10n.setupDoneDesc, style: setupBody()),
         ),
       ],
@@ -522,9 +526,7 @@ void _showLanguageSheet(BuildContext context) {
     context: context,
     backgroundColor: kSetupCard,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     builder: (context) => Consumer(
       builder: (context, ref, _) {
         final current = ref.watch(settingsProvider.select((s) => s.language));
@@ -535,10 +537,20 @@ void _showLanguageSheet(BuildContext context) {
           ),
           child: ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(12, 20, 12, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s12,
+              AppSpacing.s20,
+              AppSpacing.s12,
+              AppSpacing.s24,
+            ),
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s12,
+                  0,
+                  AppSpacing.s12,
+                  AppSpacing.s12,
+                ),
                 child: Text(
                   l10n.language,
                   style: setupBody(size: 20, color: Colors.white),
@@ -547,7 +559,7 @@ void _showLanguageSheet(BuildContext context) {
               for (final (code, name) in _languages)
                 ListTile(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   title: Text(
                     name ?? l10n.systemDefault,

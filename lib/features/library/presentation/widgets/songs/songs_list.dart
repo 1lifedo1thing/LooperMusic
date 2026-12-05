@@ -42,6 +42,7 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/ui/widgets/sheets/add_to_playlist_sheet.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 export 'song_tile.dart';
 part 'sort_bottom_sheet.dart';
 
@@ -263,7 +264,10 @@ class _SongsListState extends ConsumerState<SongsList> {
   Widget _buildSelectionBar(AppLocalizations l10n) {
     final accentColor = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s8,
+        vertical: AppSpacing.s4,
+      ),
       child: Row(
         children: [
           IconButton(
@@ -315,7 +319,12 @@ class _SongsListState extends ConsumerState<SongsList> {
     // Category screens show the count and sort button in their hero.
     if (CategorySearch.inScope(context)) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 20, 4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s24,
+        AppSpacing.s4,
+        AppSpacing.s20,
+        AppSpacing.s4,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -330,7 +339,7 @@ class _SongsListState extends ConsumerState<SongsList> {
           if (widget.showEnrichmentIndicator)
             const Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -356,7 +365,7 @@ class _SongsListState extends ConsumerState<SongsList> {
       controller: _scrollController,
       itemCount: _rowCount,
       labelBuilder: _scrollLabelBuilder(),
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 180),
+      padding: const EdgeInsets.fromLTRB(0, AppSpacing.s8, 0, 180),
       child: _buildSingleColumnListView(l10n, _scrollController),
     );
   }
@@ -397,7 +406,7 @@ class _SongsListState extends ConsumerState<SongsList> {
       physics:
           widget.physics ??
           const AlwaysScrollableScrollPhysics(parent: LooperScrollPhysics()),
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 180),
+      padding: const EdgeInsets.fromLTRB(0, AppSpacing.s8, 0, 180),
       itemCount: _rowCount,
       // Every row is the same fixed-height SongTile, so give the
       // sliver one real instance to measure once instead of
@@ -474,7 +483,7 @@ class _SongsListState extends ConsumerState<SongsList> {
             controller: widget.controller,
             shrinkWrap: true,
             physics: widget.physics ?? const LooperScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(0, 8, 0, 180),
+            padding: const EdgeInsets.fromLTRB(0, AppSpacing.s8, 0, 180),
             itemCount: widget.songs.length,
             // Every row is the same fixed-height SongTile, so give the
             // sliver one real instance to measure once instead of
@@ -524,7 +533,7 @@ class _RowRevealState extends State<_RowReveal>
     if (widget.animate) {
       _controller = AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 260),
+        duration: AppDurations.medium1,
       )..forward();
     }
   }
@@ -540,7 +549,7 @@ class _RowRevealState extends State<_RowReveal>
     final controller = _controller;
     if (controller == null) return widget.child;
     return FadeTransition(
-      opacity: CurvedAnimation(parent: controller, curve: Curves.easeOut),
+      opacity: CurvedAnimation(parent: controller, curve: AppCurves.easeOut),
       child: widget.child,
     );
   }

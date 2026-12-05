@@ -15,6 +15,8 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class ColorCircle extends StatelessWidget {
   final Color color;
   final bool isSelected;
@@ -75,7 +77,10 @@ class MaintainerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s20,
+        vertical: AppSpacing.s6,
+      ),
       leading: CircleAvatar(
         radius: 20,
         backgroundColor: Colors.white10,
@@ -229,7 +234,12 @@ class SettingsSliderTile extends StatelessWidget
     final canReset = dflt != null && (v - dflt).abs() > 0.001;
     final valueText = '${v.round()}$suffix';
     return SettingsCardBox(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -270,11 +280,11 @@ class SettingsSliderTile extends StatelessWidget
             ),
           ),
           if (subtitle.isNotEmpty && SettingsDescriptions.shownOf(context)) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             Text(subtitle, style: kSettingsRowSubtitle),
           ],
           if (showTrack) ...[
-            const SizedBox(height: 17),
+            const SizedBox(height: AppSpacing.s17),
             SettingsSlider(
               value: v,
               min: min,
@@ -352,7 +362,7 @@ class SettingsSlider extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         LayoutBuilder(
           builder: (context, box) {
             final w = box.maxWidth;
@@ -365,7 +375,7 @@ class SettingsSlider extends StatelessWidget {
             final hideLow = left < lw + 8;
             final hideMax = left + vw > w - mw - 8;
             return SizedBox(
-              height: 21,
+              height: AppSpacing.s21,
               child: Stack(
                 children: [
                   if (!hideLow) Text(l10n.sliderLow, style: label),
@@ -407,7 +417,7 @@ class SettingsCardBox extends StatelessWidget {
     color: SettingsNested.of(context)
         ? Colors.transparent
         : settingsSubCardColor(context),
-    borderRadius: BorderRadius.circular(15),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
     clipBehavior: Clip.antiAlias,
     child: padding == null ? child : Padding(padding: padding!, child: child),
   );
@@ -423,7 +433,7 @@ class SettingsValuePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 33,
     constraints: const BoxConstraints(minWidth: 74),
-    padding: const EdgeInsets.symmetric(horizontal: 18),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.1),
@@ -432,10 +442,7 @@ class SettingsValuePill extends StatelessWidget {
     child: Text(
       label,
       maxLines: 1,
-      style: AppFonts.settingsStyle(
-        color: const Color(0xFF808080),
-        fontSize: 16,
-      ),
+      style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
     ),
   );
 }
@@ -464,7 +471,12 @@ class SettingsPickerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget header = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 17, 18, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s17,
+        AppSpacing.s18,
+        0,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -475,7 +487,7 @@ class SettingsPickerCard extends StatelessWidget {
               style: kSettingsRowTitle,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           SettingsValuePill(label: value),
         ],
       ),
@@ -490,16 +502,16 @@ class SettingsPickerCard extends StatelessWidget {
         children: [
           header,
           if (divider) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             const Divider(
               height: 1,
               indent: 20,
               endIndent: 20,
               color: kSettingsSubDivider,
             ),
-            const SizedBox(height: 19),
+            const SizedBox(height: AppSpacing.s19),
           ] else
-            const SizedBox(height: 17),
+            const SizedBox(height: AppSpacing.s17),
           child,
           SizedBox(height: bottomPadding),
         ],
@@ -533,14 +545,14 @@ class SettingsSwitch extends StatelessWidget {
           opacity: enabled ? 1 : 0.4,
           child: AnimatedContainer(
             duration: Duration(milliseconds: reduced ? 0 : 180),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             width: 46,
             height: 28,
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(AppSpacing.s5),
             alignment: value ? Alignment.centerRight : Alignment.centerLeft,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: value ? 0.5 : 0.1),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
             child: Container(
               width: 18,
@@ -625,11 +637,11 @@ class SettingsSearchItem {
 
 /// Card fill for the settings screens (Figma devvlooper). Neutral on
 /// purpose: settings chrome never takes the accent colour.
-const kSettingsCard = Color(0xFF101010);
-const kSettingsDivider = Color(0x0FFFFFFF);
+const kSettingsCard = AppColors.grey10;
+const kSettingsDivider = AppColors.white6;
 
 /// Sub-screen cards and their hairlines (Figma 673 / Now Playing setting).
-const kSettingsSubCard = Color(0xFF181819);
+const kSettingsSubCard = AppColors.grey18;
 const kSettingsSubDivider = Color(0x05FFFFFF);
 
 /// Card fill lifted off `#11110E` when Pure Black is off, keeping the same
@@ -646,7 +658,7 @@ Color settingsSubCardColor(BuildContext context) =>
     : const Color(0xFF232320);
 
 /// The line between groups of cards on a sub-screen.
-const kSettingsGroupLine = Color(0x0DFFFFFF);
+const kSettingsGroupLine = AppColors.white5;
 
 /// Whether settings rows show their descriptions: the header's "i" button.
 /// One value for every settings screen, kept between launches.
@@ -707,7 +719,7 @@ class SettingsInfoButton extends StatelessWidget {
           settingsDescriptionsShown.value = !settingsDescriptionsShown.value;
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppDurations.short4,
           width: 41,
           height: 40,
           decoration: BoxDecoration(
@@ -781,7 +793,7 @@ class SettingsHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpacing.s14),
         Expanded(
           child: Text(
             title,
@@ -796,7 +808,7 @@ class SettingsHeader extends StatelessWidget {
           ),
         ),
         if (trailing != null) ...[
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.s14),
           trailing!,
         ]
         // Balances the back button so a centred title sits truly centred.
@@ -817,7 +829,7 @@ class SettingsGroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: settingsCardColor(context),
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -862,11 +874,16 @@ class SettingsNavRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          AppSpacing.s14,
+          AppSpacing.s20,
+          AppSpacing.s14,
+        ),
         child: Row(
           children: [
             SizedBox(
-              width: 24,
+              width: AppSpacing.s24,
               height: 24,
               child: Center(
                 child: svg != null
@@ -874,7 +891,7 @@ class SettingsNavRow extends StatelessWidget {
                     : Icon(icon, color: Colors.white, size: 22),
               ),
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: AppSpacing.s13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -890,7 +907,7 @@ class SettingsNavRow extends StatelessWidget {
                     ),
                   ),
                   if (SettingsDescriptions.shownOf(context)) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       subtitle,
                       maxLines: 1,
@@ -904,7 +921,7 @@ class SettingsNavRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             const Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
           ],
         ),
@@ -943,9 +960,7 @@ ThemeData settingsTheme(ThemeData base) => base.copyWith(
   textTheme: _settingsText(base.textTheme),
   switchTheme: SwitchThemeData(
     thumbColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.selected)
-          ? Colors.white
-          : const Color(0xFF3A3A3A),
+      (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.grey3A,
     ),
     trackColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.selected)
@@ -967,7 +982,7 @@ ThemeData settingsTheme(ThemeData base) => base.copyWith(
   ),
   listTileTheme: base.listTileTheme.copyWith(
     iconColor: Colors.white,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
     // Rows as in the design: 70 tall, title in DM Sans 16.
     minTileHeight: 70,
     minVerticalPadding: 12,
@@ -1014,10 +1029,10 @@ class SettingsDropdown<T> extends StatelessWidget {
     onChanged: onChanged,
     underline: const SizedBox.shrink(),
     dropdownColor: kSettingsSubCard,
-    borderRadius: BorderRadius.circular(15),
-    style: AppFonts.settingsStyle(color: const Color(0xFF808080), fontSize: 16),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
+    style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
     icon: const Padding(
-      padding: EdgeInsets.only(left: 10),
+      padding: EdgeInsets.only(left: AppSpacing.s10),
       child: Icon(Icons.arrow_drop_down_rounded, color: Colors.white, size: 30),
     ),
   );
@@ -1035,7 +1050,7 @@ class SettingsCheckBadge extends StatelessWidget {
       color: Colors.white,
       shape: BoxShape.circle,
     ),
-    child: const Icon(Icons.check_rounded, size: 18, color: Color(0xFF181819)),
+    child: const Icon(Icons.check_rounded, size: 18, color: AppColors.grey18),
   );
 }
 

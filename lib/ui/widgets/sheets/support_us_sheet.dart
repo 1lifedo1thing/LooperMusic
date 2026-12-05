@@ -12,37 +12,79 @@ import 'package:looper_player/features/settings/presentation/screens/settings_vi
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Opens the "Support Looper's development!" sheet (Figma Frame 68020) and
 /// records the showing for [SupportPrompt]'s schedule.
-Future<void> showSupportUsSheet(BuildContext context, WidgetRef ref) async {
+Future<void> showSupportUsSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  SupportSchedule? schedule,
+}) async {
   final visible = ref.read(supportUsSheetVisibleProvider.notifier);
   visible.set(true);
-  await SupportPrompt.markShown();
+  await SupportPrompt.markShown(
+    waitDays: schedule?.noThanksDays ?? SupportPrompt.defaultDays,
+  );
   if (!context.mounted) {
     visible.set(false);
     return;
   }
   await showModalBottomSheet<void>(
     context: context,
+    // Root: over the shell's navbar and its fade (Settings opens it from the
+    // tab navigator, under them), and the page zooms out behind it.
+    useRootNavigator: true,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     barrierColor: Colors.black54,
-    builder: (_) => const _SupportUsSheet(),
+    builder: (_) => _SupportUsSheet(
+      schedule: schedule,
+    ),
   );
   visible.set(false);
 }
 
-class _SupportUsSheet extends StatelessWidget {
-  const _SupportUsSheet();
+/// Opens a remote alert from `media/messages.json` in the same sheet style as
+/// Support Us and marks [message.id] as seen.
+Future<void> showRemoteMessageSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required RemoteMessage message,
+}) async {
+  final visible = ref.read(supportUsSheetVisibleProvider.notifier);
+  visible.set(true);
+  await RemoteMessagePrompt.markSeen(message.id);
+  if (!context.mounted) {
+    visible.set(false);
+    return;
+  }
+  await showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    barrierColor: Colors.black54,
+    builder: (_) => _RemoteMessageSheet(message: message),
+  );
+  visible.set(false);
+}
 
-  static const _bandHeight = 134.0;
+Future<void> _launchExternal(String url) async {
+  try {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}
+
+class _SupportUsSheet extends StatelessWidget {
+  const _SupportUsSheet({this.schedule});
+
+  final SupportSchedule? schedule;
 
   Future<void> _open(BuildContext context, String url, int waitDays) async {
     AppHaptics.medium();
     await SupportPrompt.extendTo(waitDays);
-    try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    await _launchExternal(url);
     if (context.mounted) Navigator.of(context).maybePop();
   }
 
@@ -50,15 +92,123 @@ class _SupportUsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    return _SupportSheetFrame(
+      backdrop: l10n.supportSheetBackdrop,
+      title: l10n.supportSheetTitle,
+      body: l10n.supportDevelopmentDesc,
+      actions: [
+        _SheetButton(
+          height: 68,
+          icon: SvgPicture.asset(
+            'assets/icons/app/coffee.svg',
+            height: 20,
+            colorFilter: const ColorFilter.mode(
+              Colors.white,
+              BlendMode.srcIn,
+            ),
+          ),
+          label: l10n.supportOnKofi,
+          onTap: () => _open(
+            context,
+            AppLinks.koFi,
+            schedule?.kofiDays ?? SupportPrompt.kofiDays,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s10),
+        _SheetButton(
+          icon: const Icon(
+            Icons.star_rounded,
+            size: 22,
+            color: Colors.white,
+          ),
+          label: l10n.supportSheetStarGithub,
+          onTap: () => _open(
+            context,
+            AppLinks.githubRepo,
+            schedule?.starDays ?? SupportPrompt.starDays,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s10),
+        _SheetButton(
+          label: l10n.supportSheetNoThanks,
+          dim: true,
+          onTap: () {
+            AppHaptics.light();
+            Navigator.of(context).maybePop();
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _RemoteMessageSheet extends StatelessWidget {
+  const _RemoteMessageSheet({required this.message});
+
+  final RemoteMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final url = message.url;
+    final button = message.button;
+
+    return _SupportSheetFrame(
+      backdrop: message.backdrop ?? l10n.supportSheetBackdrop,
+      title: message.title,
+      body: message.body,
+      actions: [
+        if (url != null && button != null) ...[
+          _SheetButton(
+            height: 68,
+            label: button,
+            onTap: () async {
+              AppHaptics.medium();
+              await _launchExternal(url);
+              if (context.mounted) Navigator.of(context).maybePop();
+            },
+          ),
+          const SizedBox(height: AppSpacing.s10),
+        ],
+        _SheetButton(
+          label: l10n.close,
+          dim: true,
+          onTap: () {
+            AppHaptics.light();
+            Navigator.of(context).maybePop();
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SupportSheetFrame extends StatelessWidget {
+  const _SupportSheetFrame({
+    required this.backdrop,
+    required this.title,
+    required this.body,
+    required this.actions,
+  });
+
+  final String backdrop;
+  final String title;
+  final String body;
+  final List<Widget> actions;
+
+  static const _bandHeight = 134.0;
+
+  @override
+  Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+      borderRadius: AppRadius.sheetTop,
       child: ColoredBox(
-        color: const Color(0xFF0D0D0D),
+        color: AppColors.grey0D,
         child: SingleChildScrollView(
           child: Stack(
             children: [
               _MarqueeBand(
-                text: l10n.supportSheetBackdrop,
+                text: backdrop,
                 height: _bandHeight,
               ),
               const Positioned(
@@ -79,23 +229,29 @@ class _SupportUsSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 90, right: 6),
+                      padding: const EdgeInsets.only(
+                        left: 90,
+                        right: AppSpacing.s6,
+                      ),
                       child: Text(
-                        l10n.supportSheetTitle,
+                        title,
                         textAlign: TextAlign.right,
                         style: AppFonts.settingsStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                           height: 1.12,
                           color: Colors.white,
-                        ),
+                          // Figma -4 %.
+                        ).copyWith(letterSpacing: 30 * -0.04),
                       ),
                     ),
                     const SizedBox(height: 34),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s6,
+                      ),
                       child: Text(
-                        l10n.supportDevelopmentDesc,
+                        body,
                         style: AppFonts.settingsStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -104,44 +260,8 @@ class _SupportUsSheet extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 40),
-                    _SheetButton(
-                      height: 68,
-                      icon: SvgPicture.asset(
-                        'assets/icons/app/coffee.svg',
-                        height: 20,
-                        colorFilter: const ColorFilter.mode(
-                          Colors.white,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                      label: l10n.supportOnKofi,
-                      onTap: () =>
-                          _open(context, AppLinks.koFi, SupportPrompt.kofiDays),
-                    ),
-                    const SizedBox(height: 10),
-                    _SheetButton(
-                      icon: const Icon(
-                        Icons.star_rounded,
-                        size: 22,
-                        color: Colors.white,
-                      ),
-                      label: l10n.supportSheetStarGithub,
-                      onTap: () => _open(
-                        context,
-                        AppLinks.githubRepo,
-                        SupportPrompt.starDays,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _SheetButton(
-                      label: l10n.supportSheetNoThanks,
-                      dim: true,
-                      onTap: () {
-                        AppHaptics.light();
-                        Navigator.of(context).maybePop();
-                      },
-                    ),
+                    const SizedBox(height: AppSpacing.s40),
+                    ...actions,
                   ],
                 ),
               ),
@@ -171,8 +291,8 @@ class _SheetButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF181819),
-      borderRadius: BorderRadius.circular(15),
+      color: AppColors.grey18,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -181,7 +301,10 @@ class _SheetButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[icon!, const SizedBox(width: 10)],
+              if (icon != null) ...[
+                icon!,
+                const SizedBox(width: AppSpacing.s10),
+              ],
               Flexible(
                 child: Text(
                   label,
@@ -265,7 +388,7 @@ class _MarqueeBandState extends State<_MarqueeBand>
 
     return Container(
       height: widget.height,
-      color: const Color(0xFF232323),
+      color: AppColors.grey23,
       child: ExcludeSemantics(
         child: RepaintBoundary(
           child: OverflowBox(
@@ -291,8 +414,8 @@ class _MarqueeBandState extends State<_MarqueeBand>
   }
 }
 
-/// The mascot from the frame, blinking like a person every 1.5 s: the eyes
-/// squeeze shut fast and open a little slower.
+/// The mascot from the frame, blinking like a person: the eyes squeeze shut
+/// fast and open a little slower, after gaps of 1.5, 1.5, 3, 1 and 3 s, looped.
 class _BlinkingMascot extends StatefulWidget {
   const _BlinkingMascot();
 
@@ -302,28 +425,36 @@ class _BlinkingMascot extends StatefulWidget {
 
 class _BlinkingMascotState extends State<_BlinkingMascot>
     with SingleTickerProviderStateMixin {
+  static const _gapsMs = [1500, 1500, 3000, 1000, 3000];
+  static const _closeMs = 70, _openMs = 110;
+
   late final AnimationController _blink = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
+    duration: Duration(milliseconds: _gapsMs.fold(0, (a, b) => a + b)),
   );
 
-  // Open most of the period; ~70 ms to close, ~110 ms to open again.
+  // Each gap ends in a blink: open, ~70 ms to close, ~110 ms to open again.
   static final _eyeScale = TweenSequence<double>([
-    TweenSequenceItem(tween: ConstantTween(1.0), weight: 1320),
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 1.0,
-        end: 0.08,
-      ).chain(CurveTween(curve: Curves.easeIn)),
-      weight: 70,
-    ),
-    TweenSequenceItem(
-      tween: Tween(
-        begin: 0.08,
-        end: 1.0,
-      ).chain(CurveTween(curve: Curves.easeOut)),
-      weight: 110,
-    ),
+    for (final gap in _gapsMs) ...[
+      TweenSequenceItem(
+        tween: ConstantTween(1.0),
+        weight: (gap - _closeMs - _openMs).toDouble(),
+      ),
+      TweenSequenceItem(
+        tween: Tween(
+          begin: 1.0,
+          end: 0.08,
+        ).chain(CurveTween(curve: AppCurves.easeIn)),
+        weight: _closeMs.toDouble(),
+      ),
+      TweenSequenceItem(
+        tween: Tween(
+          begin: 0.08,
+          end: 1.0,
+        ).chain(CurveTween(curve: AppCurves.easeOut)),
+        weight: _openMs.toDouble(),
+      ),
+    ],
   ]);
 
   @override

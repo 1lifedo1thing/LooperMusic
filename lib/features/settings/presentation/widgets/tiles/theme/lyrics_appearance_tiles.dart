@@ -67,8 +67,8 @@ class _LyricsBgThumbPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final shape = RRect.fromRectAndCorners(
       rect,
-      topLeft: const Radius.circular(20),
-      topRight: const Radius.circular(20),
+      topLeft: const Radius.circular(AppRadius.xxl),
+      topRight: const Radius.circular(AppRadius.xxl),
     );
     final Paint bg = switch (kind) {
       0 => Paint()..color = Colors.black,
@@ -77,7 +77,7 @@ class _LyricsBgThumbPainter extends CustomPainter {
           ..shader = const RadialGradient(
             center: Alignment(0, -0.6),
             radius: 1.1,
-            colors: [Color(0xFF6A2F80), Color(0xFF181819)],
+            colors: [Color(0xFF6A2F80), AppColors.grey18],
           ).createShader(rect),
       2 =>
         Paint()
@@ -98,7 +98,7 @@ class _LyricsBgThumbPainter extends CustomPainter {
     void line(double y, double w, double alpha) => canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(12, y, w, 6),
-        const Radius.circular(3),
+        const Radius.circular(AppRadius.xxs),
       ),
       Paint()..color = Colors.white.withValues(alpha: alpha),
     );
@@ -248,7 +248,7 @@ class ActiveLyricsCard extends ConsumerWidget
           mainAxisSize: MainAxisSize.min,
           children: [
             if (colorRow) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               const DynamicColorActiveLyricsTile(),
               if (!activeLyricsIsWhite(settings))
                 const ActiveLyricsIntensityTile(),
@@ -329,11 +329,14 @@ class ActiveLyricsPreview extends ConsumerWidget {
     // Full width of the card, under the slider above it.
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 18),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      margin: const EdgeInsets.only(top: AppSpacing.s18),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s14,
+      ),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +349,7 @@ class ActiveLyricsPreview extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.s6),
           Text(
             l10n.activeLyricsIntensityPreviewActive,
             style: previewStyle.copyWith(
@@ -384,12 +387,15 @@ class LyricsAlignmentTile extends ConsumerWidget {
         ref.read(settingsProvider.notifier).updateLyricsAlignment(alignment);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        duration: AppDurations.medium1,
+        curve: AppCurves.inOut,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? accentColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
         ),
         child: Icon(
           icon,
@@ -413,10 +419,10 @@ class LyricsAlignmentTile extends ConsumerWidget {
       trailing: Container(
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
           border: Border.all(color: Colors.white10, width: 0.5),
         ),
-        padding: const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(AppSpacing.s2),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -453,7 +459,12 @@ class LyricsAlignmentTile extends ConsumerWidget {
       children: [
         tile,
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s20,
+            0,
+            AppSpacing.s20,
+            AppSpacing.s12,
+          ),
           child: LyricsAlignmentPreview(
             alignment: settings.lyricsAlignment,
             accent: settings.accent,
@@ -488,9 +499,9 @@ class LyricsStyleTile extends ConsumerWidget implements SettingsStandaloneCard {
         height: 140,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: 21),
+          padding: const EdgeInsets.only(left: AppSpacing.s21),
           itemCount: LyricsScreenStyle.values.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 22),
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s22),
           itemBuilder: (context, i) {
             final s = LyricsScreenStyle.values[i];
             final selected = s == current;
@@ -514,10 +525,8 @@ class LyricsStyleTile extends ConsumerWidget implements SettingsStandaloneCard {
                       decoration: BoxDecoration(
                         color: s == LyricsScreenStyle.oled
                             ? Colors.black
-                            : const Color(0xFF262626),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(20),
-                        ),
+                            : AppColors.grey26,
+                        borderRadius: AppRadius.sheetTop,
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Stack(
@@ -531,11 +540,11 @@ class LyricsStyleTile extends ConsumerWidget implements SettingsStandaloneCard {
                           Center(
                             child: AnimatedScale(
                               scale: selected ? 1 : 0.6,
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutBack,
+                              duration: AppDurations.short4,
+                              curve: AppCurves.overshoot,
                               child: AnimatedOpacity(
                                 opacity: selected ? 1 : 0,
-                                duration: const Duration(milliseconds: 180),
+                                duration: AppDurations.short4,
                                 child: const SettingsCheckBadge(),
                               ),
                             ),
@@ -586,13 +595,13 @@ class LyricsTextPanelTile extends ConsumerWidget
           onTap();
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          duration: AppDurations.short3,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
           decoration: BoxDecoration(
             color: selected
                 ? Colors.white.withValues(alpha: 0.1)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.ml),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -600,7 +609,7 @@ class LyricsTextPanelTile extends ConsumerWidget
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppFonts.settingsStyle(
-              color: selected ? Colors.white : const Color(0xFF808080),
+              color: selected ? Colors.white : AppColors.grey80,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -610,7 +619,7 @@ class LyricsTextPanelTile extends ConsumerWidget
     );
 
     Widget sectionHeader(String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s10),
       child: Text(text, style: kSettingsRowSubtitle),
     );
 
@@ -624,7 +633,7 @@ class LyricsTextPanelTile extends ConsumerWidget
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 24,
+          height: AppSpacing.s24,
           child: Row(
             children: [
               Expanded(
@@ -649,7 +658,7 @@ class LyricsTextPanelTile extends ConsumerWidget
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
         // Font 3-column grid
         sectionHeader(l10n.lyricsTextFont),
@@ -672,11 +681,14 @@ class LyricsTextPanelTile extends ConsumerWidget
                 notifier.updateCustomFontFamilyLyrics(family);
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                duration: AppDurations.short3,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s6,
+                  vertical: AppSpacing.s6,
+                ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF262626),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.grey26,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
                     color: selected
                         ? Colors.white.withValues(alpha: 0.2)
@@ -691,31 +703,25 @@ class LyricsTextPanelTile extends ConsumerWidget
                       family == null ? '✦' : 'Aa',
                       style: family == null
                           ? AppFonts.settingsStyle(
-                              color: selected
-                                  ? Colors.white
-                                  : const Color(0xFF808080),
+                              color: selected ? Colors.white : AppColors.grey80,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             )
                           : AppFonts.familyStyle(
                               family,
-                              color: selected
-                                  ? Colors.white
-                                  : const Color(0xFF808080),
+                              color: selected ? Colors.white : AppColors.grey80,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: AppFonts.settingsStyle(
-                        color: selected
-                            ? Colors.white
-                            : const Color(0xFF808080),
+                        color: selected ? Colors.white : AppColors.grey80,
                         fontSize: 10,
                         fontWeight: selected
                             ? FontWeight.w600
@@ -728,15 +734,15 @@ class LyricsTextPanelTile extends ConsumerWidget
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
         // Weight 5-way segmented control
         sectionHeader(l10n.lyricsTextWeight),
         Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(AppSpacing.s3),
           decoration: BoxDecoration(
-            color: const Color(0xFF262626),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.grey26,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Row(
             children: [
@@ -768,7 +774,7 @@ class LyricsTextPanelTile extends ConsumerWidget
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
 
         // Italic switch
         SettingsSwitchTile(
@@ -777,11 +783,11 @@ class LyricsTextPanelTile extends ConsumerWidget
           value: settings.lyricsItalic,
           onChanged: (v) => notifier.updateLyricsItalic(v),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpacing.s6),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(l10n.lyricsTextSize, style: kSettingsRowTitle),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         SettingsSlider(
           value: fontScale,
           min: 0.8,
@@ -790,9 +796,9 @@ class LyricsTextPanelTile extends ConsumerWidget
           valueText: '${(fontScale * 100).round()}%',
           onChanged: (v) => notifier.updateLyricsFontScale(v),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.s18),
         Text(l10n.lyricsTextLineSpacing, style: kSettingsRowTitle),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         SettingsSlider(
           value: lineSpacing,
           min: 0.9,
@@ -801,15 +807,15 @@ class LyricsTextPanelTile extends ConsumerWidget
           valueText: '${lineSpacing.toStringAsFixed(2)}×',
           onChanged: (v) => notifier.updateLyricsLineSpacing(v),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.s18),
 
         // Alignment 4-way
         sectionHeader(l10n.lyricsTextAlignment),
         Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(AppSpacing.s3),
           decoration: BoxDecoration(
-            color: const Color(0xFF262626),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.grey26,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Row(
             children: [
@@ -836,15 +842,15 @@ class LyricsTextPanelTile extends ConsumerWidget
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.s14),
 
         // Case 3-way
         sectionHeader(l10n.lyricsTextCase),
         Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(AppSpacing.s3),
           decoration: BoxDecoration(
-            color: const Color(0xFF262626),
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.grey26,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Row(
             children: [
@@ -870,6 +876,9 @@ class LyricsTextPanelTile extends ConsumerWidget
     );
     return compact
         ? content
-        : SettingsCardBox(padding: const EdgeInsets.all(20), child: content);
+        : SettingsCardBox(
+            padding: const EdgeInsets.all(AppSpacing.s20),
+            child: content,
+          );
   }
 }

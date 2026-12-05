@@ -9,6 +9,8 @@ import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Dock navbar (Figma Frame 68031): a 70 dp #181819 pill, 21 from the
 /// sides, with four icon-only tabs and a white-15% 89 x 51 highlight that
 /// slides behind the picked one. The black fade under it is the main
@@ -17,7 +19,11 @@ class DockNavbar extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  const DockNavbar({super.key, required this.currentIndex, required this.onTap});
+  const DockNavbar({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+  });
 
   /// 19 above the pill + pill + 18 below (Figma 107).
   static double heightFor({required bool compact}) => compact ? 78.0 : 107.0;
@@ -60,7 +66,7 @@ class DockNavbar extends ConsumerWidget {
           filter: ImageFilter.blur(sigmaX: blurAmount, sigmaY: blurAmount),
           child: Container(
             height: pillH,
-            color: useBlur ? const Color(0xCC181819) : const Color(0xFF181819),
+            color: useBlur ? const Color(0xCC181819) : AppColors.grey18,
             padding: const EdgeInsets.symmetric(horizontal: innerPad),
             child: LayoutBuilder(
               builder: (context, c) {
@@ -71,14 +77,14 @@ class DockNavbar extends ConsumerWidget {
                     // 3 wider than its slot a side, as in the frame (89 of 83).
                     AnimatedPositioned(
                       duration: _duration,
-                      curve: Curves.easeOutCubic,
+                      curve: AppCurves.standard,
                       left: slotW * currentIndex - 3,
                       width: slotW + 6,
                       top: (pillH - highlightH) / 2,
                       height: highlightH,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFD9D9D9).withValues(alpha: 0.15),
+                          color: AppColors.greyD9.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(highlightH / 2),
                         ),
                       ),
